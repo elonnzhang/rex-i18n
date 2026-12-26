@@ -1,10 +1,11 @@
 -- >>> rex-i18n begin（由 rex-i18n/bin/install-rex-actions.sh 管理，请勿手改此区块）
 -- rex-i18n 的 Rex 集成：在命令面板 / 快捷键里启动、重建、退出多语言版 Rex 副本。
 --
--- 安装：bin/install-rex-actions.sh（复制到 ~/.config/rex/init.lua 并执行 rex config reload）
+-- 安装：bin/install-rex-actions.sh（把本文件填好仓库路径后写入 ~/.config/plugin-rex-i18n/init.lua，并执行 rex config reload）
+-- 这是一个模板：@REPO@ 会在安装时被替换为仓库的实际路径，不要手改安装后的文件，改这里再重新安装。
 -- 前提：本机已用 bin/localize.sh 构建过 ~/Applications/Rex-i18n.app
 
-local repo = os.getenv("HOME") .. "/g/rex-i18n"
+local repo = "@REPO@"
 
 -- 从副本里读取语言列表：每行 "ID<Tab>显示名"
 local function languages()

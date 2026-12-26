@@ -47,6 +47,7 @@ Rex 的界面用 SwiftUI 写，`Text("…")`、`Toggle("…")`、`Label("…")`�
 ## 仓库内容
 
 ```
+install.sh                一键安装：构建副本 + 安装 Rex 动作（--uninstall 卸载）
 REX-VERSION               翻译表适配的 Rex 版本（localize.sh 用于比对）
 locales/
   zh-Hans.lproj/          简体中文：Localizable.strings + InfoPlist.strings
@@ -54,8 +55,8 @@ locales/
   ja.lproj/  ko.lproj/    日语、韩语
 bin/localize.sh           构建副本：复制 → 注入全部语言 → 改 Info.plist → 重签 → 可选启动
 bin/launch.sh             以指定语言启动已构建的副本（不重新构建，可多语言同时运行）；--quit 退出全部实例，--list 列出语言
-bin/install-rex-actions.sh  把 rex/init.lua 安装到 Rex 配置（~/.config/rex/init.lua），注册命令面板动作和快捷键
-rex/init.lua              Rex 集成：3 个 Rex 动作（启动 / 重建 / 退出多语言副本）
+bin/install-rex-actions.sh  把 plugin-rex-i18n/init.lua 安装到 Rex 配置（~/.config/rex/init.lua），注册命令面板动作和快捷键
+plugin-rex-i18n/init.lua              Rex 集成：3 个 Rex 动作（启动 / 重建 / 退出多语言副本）
 tools/find-untranslated.py      找出某语言还没翻译的界面文字（维护用）
 tools/zh-hant-from-zh-hans.py   从 zh-Hans 生成 zh-Hant
 AGENTS.md                 给 agent 的仓库规则
@@ -74,10 +75,21 @@ AGENTS.md                 给 agent 的仓库规则
 
 `-AppleLanguages` 写在启动参数里，只对该进程生效，**不会改动系统语言，也不会影响正式版**。`-SUEnableAutomaticChecks NO` 关闭该进程的 Sparkle 自动更新检查。
 
+## 一键安装
+
+```sh
+./install.sh                      # 构建副本 + 安装 Rex 命令面板动作
+./install.sh --launch             # 同上，并以简体中文启动一个副本实例
+./install.sh --lang ja --launch   # 指定启动语言
+./install.sh --uninstall          # 退出并删除副本、移除 Rex 动作（不影响正式版）
+```
+
+`install.sh` 依次做：预检（macOS、Rex 版本与 `REX-VERSION` 比对）→ 构建 `~/Applications/Rex-i18n.app` → 安装 Rex 动作到 `~/.config/rex/init.lua`（找不到 `rex` 命令时自动跳过）→ 打印使用说明。只想重建副本时用下面的 `bin/localize.sh`。
+
 ## 使用
 
 ```sh
-# 构建副本（包含全部语言），不启动
+# 只构建副本（包含全部语言），不启动
 bin/localize.sh
 
 # 构建并以简体中文启动
@@ -114,7 +126,7 @@ bin/install-rex-actions.sh   # 安装到 ~/.config/rex/init.lua，并执行 rex 
 
 语言列表来自副本里的 `InfoPlist.strings`（通过 `launch.sh --list`），所以新增语言后不需要改 Lua。动作也接受 `lang` 参数以便脚本调用：`rex do rex_i18n_launch lang=ja`。
 
-安装脚本是幂等的：多次运行只会替换 `init.lua` 里标记为 `rex-i18n` 的区块；如果 `init.lua` 里还有你自己的配置，会原样保留。要改快捷键，改 `rex/init.lua` 末尾的 `rex.bind` 两行后重新安装。
+安装脚本是幂等的：多次运行只会替换 `init.lua` 里标记为 `rex-i18n` 的区块；如果 `init.lua` 里还有你自己的配置，会原样保留。要改快捷键，改 `plugin-rex-i18n/init.lua` 末尾的 `rex.bind` 两行后重新安装。
 
 ## 新增一种语言
 
