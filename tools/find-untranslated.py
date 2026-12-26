@@ -25,12 +25,16 @@ import re
 import subprocess
 import sys
 
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
-mode_all = "--all" in sys.argv[1:]
+argv = sys.argv[1:]
+lang = argv[argv.index("--lang") + 1] if "--lang" in argv else "zh-Hans"
+args = [a for i, a in enumerate(argv) if not a.startswith("--") and not (i and argv[i - 1] == "--lang")]
+mode_all = "--all" in argv
 app = args[0] if args else "/Applications/Rex.app"
 repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 binary = os.path.join(app, "Contents", "MacOS", "Rex")
-table = os.path.join(repo, "zh-Hans.lproj", "Localizable.strings")
+table = os.path.join(repo, "locales", f"{lang}.lproj", "Localizable.strings")
+if not os.path.isfile(table):
+    sys.exit(f"没有语言 {lang}，可用: " + " ".join(sorted(d[:-6] for d in os.listdir(os.path.join(repo, "locales")) if d.endswith(".lproj"))))
 
 if not os.path.isfile(binary):
     sys.exit(f"找不到 {binary}")
@@ -112,4 +116,4 @@ for title, items in (("说明文字（以句号结尾）", sorted(set(sentences)
     for s in items:
         print(s)
 
-print(f"\n翻译表现有 {len(known)} 条。以上为候选，需人工筛选后再翻译。")
+print(f"\n{lang} 翻译表现有 {len(known)} 条。以上为候选，需人工筛选后再翻译。")

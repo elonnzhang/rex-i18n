@@ -1,5 +1,6 @@
 # 构建产物与临时文件
-Rex-zh.app/
+Rex-*.app/
 *.bak
 rex_strings.txt
 .DS_Store
+__pycache__/

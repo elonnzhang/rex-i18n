@@ -677,7 +677,8 @@
 "Round the cursor's corners, like the macOS text cursor." = "像 macOS 文本光标一样显示圆角。";
 "Glide the cursor as it moves." = "光标移动时平滑过渡。";
 "Ignore program requests to change cursor shape." = "忽略程序修改光标形状的请求。";
-"Unavailable while Reduce Motion is on." = "“减弱动态效果”开启时不可用。";"Smooth movement" = "平滑移动";
+"Unavailable while Reduce Motion is on." = "“减弱动态效果”开启时不可用。";
+"Smooth movement" = "平滑移动";
 "Force style" = "强制样式";
 "Opens Advanced Font Settings" = "打开高级字体设置";
 "Included automatically when Force theme palette for text is enabled." = "启用“强制文字使用主题调色板”时自动包含。";
