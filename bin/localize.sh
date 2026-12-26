@@ -74,7 +74,7 @@ codesign --force --deep --sign - --preserve-metadata=entitlements,flags "$DEST" 
 codesign --verify --deep --strict "$DEST" && echo "    签名验证通过"
 
 if [ "$DO_LAUNCH" -eq 1 ]; then
-  echo "==> 启动副本（仅此进程使用 $LANG_ID，并关闭该进程的 Sparkle 自动检查）"
+  echo "==> 启动副本（仅此进程使用 ${LANG_ID}，并关闭该进程的 Sparkle 自动检查）"
   OLD="$(pgrep -f "$DEST/Contents/MacOS/Rex" || true)"
   if [ -n "$OLD" ]; then
     echo "    先结束旧实例: $OLD"
