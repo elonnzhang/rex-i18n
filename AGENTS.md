@@ -18,7 +18,9 @@ tools/zh-hant-from-zh-hans.py    从 zh-Hans 生成 zh-Hant（OpenCC + 术语表
 
 现有语言：`zh-Hans`、`zh-Hant`、`ja`、`ko`。
 
-`REX-VERSION` 记录翻译表适配的 Rex 版本（当前 1.0.2，构建 2522）。`bin/localize.sh` 发现源 App 版本不同会提示；在新版本下确认各语言显示正常后，更新这个文件和 README 顶部的「当前适配版本」。
+`REX-VERSION` 记录翻译表适配的 Rex 版本（当前 1.0.2，构建 2522）。`bin/localize.sh` 发现源 App 版本不同会提示；在新版本下确认各语言显示正常后，更新这个文件和两份 README 顶部的适配版本表。
+
+文档有两种语言，内容必须同步更新：`README.md` 是英文，`README-zh_CN.md` 是简体中文；顶部有互相链接的语言切换行。改了其中一份就要改另一份。
 
 ## 常用命令
 

@@ -1,180 +1,182 @@
-# rex-i18n — Rex 的多语言界面（非官方）
+**English** | [简体中文](README-zh_CN.md)
 
-给 [Rex](https://superlogical.com)（macOS 版）加上多种界面语言。**不修改 Rex 的程序代码**，只往 App 包里注入本地化资源，再用 ad-hoc 方式重新签名，做成一个独立的副本 `Rex-i18n.app`。原始的 `/Applications/Rex.app` 不受影响。
+# rex-i18n — Unofficial multilingual UI for Rex
 
-## 当前适配版本
+Adds interface languages to [Rex](https://superlogical.com) for macOS. **No program code is modified**: localization resources are injected into a copy of the app bundle, which is then re-signed ad hoc and saved as a separate `Rex-i18n.app`. The original `/Applications/Rex.app` is untouched.
+
+## Currently adapted version
 
 | | |
 |---|---|
-| Rex App 版本 | **1.0.2**（`CFBundleVersion` 2522，arm64，`LSMinimumSystemVersion` 15.0） |
-| 适配 / 验证日期 | 2026-12-26，在 macOS 27.4 上验证 |
-| 翻译覆盖 | 设置搜索索引 90 / 90 项全部覆盖；简体 670 条、繁体 670 条、日语 671 条、韩语 671 条 |
-| 版本标记文件 | `REX-VERSION`（内容为 `1.0.2`） |
+| Rex app version | **1.0.2** (`CFBundleVersion` 2522, arm64, `LSMinimumSystemVersion` 15.0) |
+| Adapted / verified | 2026-12-26, verified on macOS 27.4 |
+| Coverage | All 90 / 90 items of the Settings search index; zh-Hans 670 strings, zh-Hant 670, ja 671, ko 671 |
+| Version marker | `REX-VERSION` (contains `1.0.2`) |
 
-查看本机安装的 Rex 版本：
+Check the Rex version installed on your Mac:
 
 ```sh
 /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Rex.app/Contents/Info.plist
 ```
 
-`bin/localize.sh` 构建时会比对源 App 的版本和 `REX-VERSION`：一致则继续；不一致会提示"可能有新增或改动的文字"，并建议运行 `tools/find-untranslated.py --all` 检查。Rex 是自动更新的，更新后界面文字可能增减，翻译表需要跟着维护（见「维护：Rex 更新后」）。
+`bin/localize.sh` compares the source app's version with `REX-VERSION` when building. If they differ it warns that strings may have been added or changed and suggests running `tools/find-untranslated.py --all`. Rex updates itself automatically, and interface strings can change between versions, so the translation tables need maintaining after updates (see "Maintenance: after a Rex update").
 
-## 提供的语言
+## Available languages
 
-| 语言 | 目录 | 显示名 | 说明 |
+| Language | Directory | Display name | Notes |
 |---|---|---|---|
-| 简体中文 | `locales/zh-Hans.lproj` | Rex zh-CN | 670 条，人工翻译 |
-| 繁体中文（台湾） | `locales/zh-Hant.lproj` | Rex zh-TW | 由 zh-Hans 经 OpenCC 转换 + 术语表校正生成 |
-| 日语 | `locales/ja.lproj` | Rex ja | 671 条，人工翻译 |
-| 韩语 | `locales/ko.lproj` | Rex ko | 671 条，人工翻译 |
+| Simplified Chinese | `locales/zh-Hans.lproj` | Rex zh-CN | 670 strings, translated by hand |
+| Traditional Chinese (Taiwan) | `locales/zh-Hant.lproj` | Rex zh-TW | Generated from zh-Hans via OpenCC plus a Taiwan-terminology correction table |
+| Japanese | `locales/ja.lproj` | Rex ja | 671 strings, translated by hand |
+| Korean | `locales/ko.lproj` | Rex ko | 671 strings, translated by hand |
 
-> 非官方做法。Rex 每次自动更新都会覆盖掉改动，需要重新运行一次 `bin/localize.sh`。
+> Unofficial approach. Every Rex auto-update overwrites the changes; run `bin/localize.sh` again afterwards.
 
-## 原理
+## How it works
 
-Rex 的界面用 SwiftUI 写，`Text("…")`、`Toggle("…")`、`Label("…")`、`.help("…")` 这类字面量在运行时会以**英文原文为 key** 去 `Bundle.main` 的 `Localizable.strings` 里查找翻译。Rex 本身没有带任何 `.lproj`（`Info.plist` 里只有 `CFBundleDevelopmentRegion = en`），所以查不到就显示英文。
+Rex's UI is written in SwiftUI. String literals such as `Text("…")`, `Toggle("…")`, `Label("…")` and `.help("…")` are looked up at runtime in `Bundle.main`'s `Localizable.strings`, **using the English text itself as the key**. Rex ships without any `.lproj` (`Info.plist` only has `CFBundleDevelopmentRegion = en`), so nothing is found and English is shown.
 
-因此只要：
+So all it takes is:
 
-1. 在 `Contents/Resources/` 里放入 `<语言>.lproj/Localizable.strings`（key = 英文原文，value = 译文）；
-2. 在 `Info.plist` 里用 `CFBundleLocalizations` 声明这些语言，并打开 `CFBundleAllowMixedLocalizations`；
-3. 让进程以相应语言运行（启动参数 `-AppleLanguages`）。
+1. Put `<language>.lproj/Localizable.strings` under `Contents/Resources/` (key = English text, value = translation);
+2. Declare those languages in `Info.plist` via `CFBundleLocalizations` and turn on `CFBundleAllowMixedLocalizations`;
+3. Run the process in that language (launch argument `-AppleLanguages`).
 
-界面就会显示该语言。`InfoPlist.strings` 同理，用来本地化 App 的显示名（菜单栏里的 "Rex zh-CN"、"Rex ja" 等）。
+`InfoPlist.strings` works the same way and localizes the app's display name ("Rex zh-CN", "Rex ja", … in the menu bar).
 
-改动 App 包会让原有签名失效，所以要用 ad-hoc 方式重签。Rex 的 entitlements 只有 `com.apple.security.*`（摄像头、麦克风、通讯录、日历、定位、照片、Apple Events），没有 keychain access group 和 `com.apple.developer.*`，ad-hoc 重签后可以正常启动。
+Modifying the bundle invalidates the original signature, hence the ad-hoc re-sign. Rex's entitlements are only `com.apple.security.*` (camera, microphone, address book, calendars, location, photos, Apple Events) — no keychain access groups and no `com.apple.developer.*` — so an ad-hoc-signed copy launches normally.
 
-## 仓库内容
+## Repository layout
 
 ```
-install.sh                一键安装：构建副本 + 安装 Rex 动作（--uninstall 卸载）
-REX-VERSION               翻译表适配的 Rex 版本（localize.sh 用于比对）
+install.sh                One-step install: build the copy + install the Rex actions (--uninstall to remove)
+REX-VERSION               Rex version the translation tables are adapted to (compared by localize.sh)
 locales/
-  zh-Hans.lproj/          简体中文：Localizable.strings + InfoPlist.strings
-  zh-Hant.lproj/          繁体中文（生成文件，勿手改）
-  ja.lproj/  ko.lproj/    日语、韩语
-bin/localize.sh           构建副本：复制 → 注入全部语言 → 改 Info.plist → 重签 → 可选启动
-bin/launch.sh             以指定语言启动已构建的副本（不重新构建，可多语言同时运行）；--quit 退出全部实例，--list 列出语言
-bin/install-rex-actions.sh  把 plugin-rex-i18n/init.lua 安装到 Rex 配置（~/.config/rex/init.lua），注册命令面板动作和快捷键
-plugin-rex-i18n/init.lua              Rex 集成：3 个 Rex 动作（启动 / 重建 / 退出多语言副本）
-tools/find-untranslated.py      找出某语言还没翻译的界面文字（维护用）
-tools/zh-hant-from-zh-hans.py   从 zh-Hans 生成 zh-Hant
-AGENTS.md                 给 agent 的仓库规则
+  zh-Hans.lproj/          Simplified Chinese: Localizable.strings + InfoPlist.strings
+  zh-Hant.lproj/          Traditional Chinese (generated file, do not edit by hand)
+  ja.lproj/  ko.lproj/    Japanese, Korean
+bin/localize.sh           Build the copy: copy → inject all languages → edit Info.plist → re-sign → optional launch
+bin/launch.sh             Launch the built copy in a given language (no rebuild; several languages can run side by side); --quit quits all instances, --list lists languages
+bin/install-rex-actions.sh  Install plugin-rex-i18n/init.lua into Rex's config (~/.config/rex/init.lua): command-palette actions and shortcuts
+plugin-rex-i18n/init.lua  Rex integration: 3 Rex actions (launch / rebuild / quit the multilingual copy)
+tools/find-untranslated.py      Find UI strings not yet translated for a language (maintenance)
+tools/zh-hant-from-zh-hans.py   Generate zh-Hant from zh-Hans
+AGENTS.md                 Rules for coding agents working in this repo (in Chinese)
 ```
 
-`bin/localize.sh` 做的事：
+What `bin/localize.sh` does:
 
-| 步骤 | 命令 / 改动 |
+| Step | Command / change |
 |---|---|
-| 版本检查 | 比对源 App 的 `CFBundleShortVersionString` 与 `REX-VERSION`，不一致时提示 |
-| 复制 | `ditto /Applications/Rex.app ~/Applications/Rex-i18n.app` |
-| 注入 | `ditto locales/<lang>.lproj <副本>/Contents/Resources/<lang>.lproj`（所有语言） |
-| Info.plist | `CFBundleLocalizations = [en, zh-Hans, zh-Hant, ja, ko]`、`CFBundleAllowMixedLocalizations = true` |
-| 重签 | `codesign --force --deep --sign - --preserve-metadata=entitlements,flags <副本>` |
-| 启动（可选） | `open -n -a <副本> --args -AppleLanguages "(<lang>)" -SUEnableAutomaticChecks NO` |
+| Version check | Compare the source app's `CFBundleShortVersionString` with `REX-VERSION`, warn on mismatch |
+| Copy | `ditto /Applications/Rex.app ~/Applications/Rex-i18n.app` |
+| Inject | `ditto locales/<lang>.lproj <copy>/Contents/Resources/<lang>.lproj` (all languages) |
+| Info.plist | `CFBundleLocalizations = [en, zh-Hans, zh-Hant, ja, ko]`, `CFBundleAllowMixedLocalizations = true` |
+| Re-sign | `codesign --force --deep --sign - --preserve-metadata=entitlements,flags <copy>` |
+| Launch (optional) | `open -n -a <copy> --args -AppleLanguages "(<lang>)" -SUEnableAutomaticChecks NO` |
 
-`-AppleLanguages` 写在启动参数里，只对该进程生效，**不会改动系统语言，也不会影响正式版**。`-SUEnableAutomaticChecks NO` 关闭该进程的 Sparkle 自动更新检查。
+`-AppleLanguages` is a launch argument that applies to that process only — **it does not change the system language and does not affect the official app**. `-SUEnableAutomaticChecks NO` disables Sparkle's automatic update checks for that process.
 
-## 一键安装
+## One-step install
 
 ```sh
-./install.sh                      # 构建副本 + 安装 Rex 命令面板动作
-./install.sh --launch             # 同上，并以简体中文启动一个副本实例
-./install.sh --lang ja --launch   # 指定启动语言
-./install.sh --uninstall          # 退出并删除副本、移除 Rex 动作（不影响正式版）
+./install.sh                      # Build the copy + install the command-palette actions
+./install.sh --launch             # Same, then launch an instance in Simplified Chinese
+./install.sh --lang ja --launch   # Choose the launch language
+./install.sh --uninstall          # Quit and delete the copy, remove the Rex actions (the official app is untouched)
 ```
 
-`install.sh` 依次做：预检（macOS、Rex 版本与 `REX-VERSION` 比对）→ 构建 `~/Applications/Rex-i18n.app` → 安装 Rex 动作到 `~/.config/rex/init.lua`（找不到 `rex` 命令时自动跳过）→ 打印使用说明。只想重建副本时用下面的 `bin/localize.sh`。
+`install.sh` runs a preflight check (macOS, Rex version vs. `REX-VERSION`), builds `~/Applications/Rex-i18n.app`, installs the Rex actions into `~/.config/rex/init.lua` (skipped automatically if the `rex` command is not found), and prints usage notes. To rebuild the copy only, use `bin/localize.sh` below.
 
-## 使用
+## Usage
 
 ```sh
-# 只构建副本（包含全部语言），不启动
+# Build the copy (all languages included) without launching
 bin/localize.sh
 
-# 构建并以简体中文启动
+# Build and launch in Simplified Chinese
 bin/localize.sh --launch
 
-# 构建并指定启动语言
+# Build and launch in a specific language
 bin/localize.sh --lang ja --launch
 
-# 副本已构建好时，直接以某种语言再启动一个实例（几种语言可以同时运行）
+# Once the copy is built, launch another instance in any language (several can run side by side)
 bin/launch.sh --lang ko
 bin/launch.sh --lang zh-Hant
 
-# 重启副本（结束该副本的全部实例后以指定语言启动）
+# Restart the copy (quit all of its instances, then launch in the given language)
 bin/launch.sh --lang zh-Hans --restart
 ```
 
-启动后菜单栏显示 **Rex zh-CN / Rex zh-TW / Rex ja / Rex ko**，和正式版同时运行、互不干扰。退出某个实例：在它里面按 ⌘Q。删除副本：把 `~/Applications/Rex-i18n.app` 拖到废纸篓。
+The menu bar shows **Rex zh-CN / Rex zh-TW / Rex ja / Rex ko**; the copies run alongside the official app without interfering with it. Quit an instance with ⌘Q inside it. Delete the copy by moving `~/Applications/Rex-i18n.app` to the Trash.
 
-## 作为 Rex 动作使用（命令面板 / 快捷键）
+## Rex actions (command palette / shortcuts)
 
-Rex 没有"App 插件"接口——它的扩展机制是 `init.lua` 里的 Lua 动作和快捷键、`rex do` 脚本，以及 `rex.ui.pick` 这类命令面板提示，这些都运行在服务端，碰不到 App 包里的 `Localizable.strings`。所以**翻译本身不能做成 Rex 插件**，但可以把使用流程做成 Rex 动作：
+Rex has no "app plugin" interface. Its extension mechanisms are Lua actions and shortcuts in `init.lua`, `rex do` scripts, and command-palette prompts such as `rex.ui.pick` — all of which run on the server and cannot reach `Localizable.strings` inside the app bundle. So **the translations themselves cannot be a Rex plugin**, but the workflow can be exposed as Rex actions:
 
 ```sh
-bin/install-rex-actions.sh   # 安装到 ~/.config/rex/init.lua，并执行 rex config reload
+bin/install-rex-actions.sh   # Install into ~/.config/rex/init.lua and run rex config reload
 ```
 
-安装后命令面板（⇧⌘P）里多出三个动作：
+After installing, three actions appear in the command palette (⇧⌘P). Their titles are currently in Chinese:
 
-| 动作 | 作用 | 快捷键 |
+| Action | What it does | Shortcut |
 |---|---|---|
-| Rex i18n: 启动多语言副本… | 弹出语言选择，启动一个副本实例（不重新构建，约 3 秒） | ⌥⌘I |
-| Rex i18n: 重建多语言副本… | 弹出语言选择，基于当前 `/Applications/Rex.app` 重新构建并重启（约 10–20 秒） | ⇧⌥⌘I |
-| Rex i18n: 退出所有多语言副本 | 结束副本的全部实例，不影响正式版 | — |
+| `rex_i18n_launch` ("Rex i18n: 启动多语言副本…") | Prompts for a language and launches an instance of the copy (no rebuild, about 3 seconds) | ⌥⌘I |
+| `rex_i18n_rebuild` ("Rex i18n: 重建多语言副本…") | Prompts for a language, rebuilds the copy from the current `/Applications/Rex.app` and relaunches it (10–20 seconds) | ⇧⌥⌘I |
+| `rex_i18n_quit` ("Rex i18n: 退出所有多语言副本") | Quits every instance of the copy; the official app is unaffected | — |
 
-语言列表来自副本里的 `InfoPlist.strings`（通过 `launch.sh --list`），所以新增语言后不需要改 Lua。动作也接受 `lang` 参数以便脚本调用：`rex do rex_i18n_launch lang=ja`。
+The language list is read from the copy's `InfoPlist.strings` (via `launch.sh --list`), so adding a language requires no Lua changes. The actions also accept a `lang` argument for scripting: `rex do rex_i18n_launch lang=ja`.
 
-安装脚本是幂等的：多次运行只会替换 `init.lua` 里标记为 `rex-i18n` 的区块；如果 `init.lua` 里还有你自己的配置，会原样保留。要改快捷键，改 `plugin-rex-i18n/init.lua` 末尾的 `rex.bind` 两行后重新安装。
+The installer is idempotent: repeated runs only replace the block marked `rex-i18n` in `init.lua`; any other configuration of your own in that file is preserved. To change the shortcuts, edit the two `rex.bind` lines at the end of `plugin-rex-i18n/init.lua` and reinstall. `plugin-rex-i18n/init.lua` is a template — the `@REPO@` placeholder is filled in with the repository's actual path at install time.
 
-## 新增一种语言
+## Adding a language
 
-1. 复制一份翻译表：`cp -r locales/zh-Hans.lproj locales/<语言ID>.lproj`（语言 ID 用 [BCP 47](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPInternational/LanguageandLocaleIDs/LanguageandLocaleIDs.html)，如 `fr`、`de`、`zh-HK`）。
-2. 翻译 `Localizable.strings` 的 value，**key 必须与英文原文逐字一致**（含 `…`、`’`、句末标点；占位符 `%@`、`%lld` 保留）。
-3. 编辑 `InfoPlist.strings`，把显示名改成如 `"Rex fr"`。
-4. `bin/localize.sh --lang <语言ID> --launch` 重建并启动。
+1. Copy a translation table: `cp -r locales/zh-Hans.lproj locales/<language-id>.lproj` (use a [BCP 47](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPInternational/LanguageandLocaleIDs/LanguageandLocaleIDs.html) ID such as `fr`, `de`, `zh-HK`).
+2. Translate the values in `Localizable.strings`. **Keys must match the English source text exactly** (including `…`, `’` and trailing punctuation; keep placeholders such as `%@` and `%lld`).
+3. Edit `InfoPlist.strings` and set the display name, e.g. `"Rex fr"`.
+4. Rebuild and launch with `bin/localize.sh --lang <language-id> --launch`.
 
-繁体中文不用手翻：修改 zh-Hans 后运行 `tools/zh-hant-from-zh-hans.py` 重新生成（需要 OpenCC，见脚本头部说明）。
+Traditional Chinese needs no manual translation: after changing zh-Hans, run `tools/zh-hant-from-zh-hans.py` to regenerate it (requires OpenCC; see the header of the script).
 
-## 覆盖范围
+## Coverage
 
-**能翻译**：设置窗口的分区标题、开关 / 滑块 / 弹出菜单的标签和说明文字、按钮、窗口标题、设置搜索框、App 显示名。
+**Translatable**: Settings window section headings, labels and help text of toggles / sliders / pop-ups, buttons, window titles, the Settings search field, and the app display name.
 
-**翻不到**（代码里是普通 `String`，不走本地化查找）：
+**Not translatable** (plain `String` values in the code, bypassing the localization lookup):
 
-- 下拉框、分段控件的**选项值**：Always、Normal、Block / Bar / Underline、Stable / Preview / Snapshot 等；
-- **主窗口**侧栏和面板头的文字：New Session、New Tab、Command Palette、Hide Sidebar、Close Pane 等；
-- 菜单栏的 File / Edit / View / Window / Help（来自 nib）；
-- 设置搜索的说明和关键词；
-- `rex` 命令行、Rex Server 的输出、引导流程。
+- **Option values** of pop-up menus and segmented controls: Always, Normal, Block / Bar / Underline, Stable / Preview / Snapshot, …
+- **Main window** sidebar and pane-header text: New Session, New Tab, Command Palette, Hide Sidebar, Close Pane, …
+- The File / Edit / View / Window / Help menu titles (from a nib);
+- Settings search descriptions and keywords;
+- The `rex` command line, Rex Server output, and onboarding.
 
-这些只能由开发者在代码里改用可本地化的字符串。
+These can only be fixed by the developers switching to localizable strings.
 
-## 注意事项
+## Caveats
 
-- **副本和正式版共用同一份设置**（相同的 bundle ID `com.superlogical.rex`，同一个 `~/Library/Preferences/com.superlogical.rex.plist`）。在副本里改设置会直接写到正式版的配置里——副本只用来看界面，不要在里面改选项。
-- 副本的「登录时打开 Rex」会显示为关，因为登录项是按 App 路径注册的；不要在副本里打开它。
-- 副本是 ad-hoc 签名，首次启动如果被 Gatekeeper 拦下，右键 App →「打开」即可。
-- Sparkle 自动更新会用新版本整个替换 App，汉化随之丢失；正式版（`/Applications/Rex.app`）的更新不受影响。
-- 未验证的风险：passkey / Tailscale 登录状态依赖钥匙串里按签名授权的条目，ad-hoc 签名的副本可能读不到。副本里如果显示未登录，属正常现象，用正式版登录即可。
-- 同一个英文 key 在不同语境下含义不同时只能取其一（例如 `Light` 既是"浅色"也是字重"细体"）。zh-Hans/zh-Hant 里删掉了这类歧义 key；日语「ライト」、韩语「라이트」两种语境都成立，所以保留。
+- **The copy shares its settings with the official app** (same bundle ID `com.superlogical.rex`, same `~/Library/Preferences/com.superlogical.rex.plist`). Changing a setting in the copy writes straight into the official app's preferences — use the copy to look at the UI only.
+- "Open Rex at login" shows as off in the copy because login items are registered per app path; do not turn it on in the copy.
+- The copy is ad-hoc signed. If Gatekeeper blocks the first launch, right-click the app and choose "Open".
+- Sparkle auto-updates replace the whole app with the new version, wiping the localization; updates of the official app (`/Applications/Rex.app`) are unaffected.
+- Unverified risk: passkey / Tailscale sign-in state depends on keychain items authorized by code signature, which an ad-hoc-signed copy may not be able to read. If the copy appears signed out, that is expected — sign in with the official app.
+- When one English key has different meanings in different contexts, only one translation is possible (e.g. `Light` means both the light color scheme and the light font weight). zh-Hans/zh-Hant drop such ambiguous keys; Japanese 「ライト」 and Korean 「라이트」 work in both contexts, so they are kept.
 
-## 维护：Rex 更新后
+## Maintenance: after a Rex update
 
-1. 正式版更新到新版本后，运行 `bin/localize.sh --lang <语言> --launch`，副本会基于新版本重建；脚本会提示版本与 `REX-VERSION` 不一致。
-2. 运行 `tools/find-untranslated.py --lang <语言>`：默认解析二进制里的设置搜索索引，精确列出该语言还没翻译的设置项；加 `--all` 则列出所有像界面文字的英文，人工筛选后翻译，追加到对应的 `Localizable.strings`。
-3. 不超过 15 字节的短标签（如 `Back`、`General`）提取不到，需要在运行中的副本里看哪里还是英文，直接把英文原文加进翻译表。
-4. 确认新版本下各语言显示正常后，把新版本号写入 `REX-VERSION`，并更新本文件顶部的「当前适配版本」。
-5. 修改翻译表后重新运行 `bin/localize.sh`（资源文件改动后必须重签）。改了 zh-Hans 记得重新生成 zh-Hant。
-6. 各种语言的 key 集合应保持一致，可以用下面的命令核对：
+1. Once the official app has updated, run `bin/localize.sh --lang <language> --launch` to rebuild the copy from the new version; the script warns when the version differs from `REX-VERSION`.
+2. Run `tools/find-untranslated.py --lang <language>`: by default it parses the Settings search index in the binary and lists exactly which settings are still untranslated in that language; `--all` lists every English string that looks like UI text for manual review. Translate and append them to the matching `Localizable.strings`.
+3. Labels of 15 bytes or less (e.g. `Back`, `General`) cannot be extracted; look at the running copy to see what is still English and add the exact English text to the table.
+4. After confirming that every language displays correctly on the new version, write the new version number into `REX-VERSION` and update "Currently adapted version" at the top of this file.
+5. After editing a translation table, run `bin/localize.sh` again (resource changes require re-signing). After changing zh-Hans, regenerate zh-Hant.
+6. Keep the key sets of all languages in sync; check with:
    ```sh
    for l in locales/*.lproj; do echo "$l $(grep -c ' = "' $l/Localizable.strings)"; done
    ```
 
-## 翻译规范（简体中文）
+## Translation guidelines (Simplified Chinese)
 
-- 术语：pane = 面板，tab = 标签，session = 会话，host = 主机，split = 分屏，padding = 留白，Quick Terminal = 快速终端，floating window = 浮动窗口，pane header = 面板标题栏。
-- 保留英文：Agent、skill、shell、Tailscale、Dock、Display P3、Insert Path、Go to Anything，以及 App 图标的备选名（Rexie、Bright、Twilight、Vibe、Shell、Spookie）。
-- Apple 惯用译法：Copy = 拷贝（Duplicate 才是"复制"）、Paste = 粘贴、Save = 存储、Full Screen = 全屏幕、Home Folder = 个人文件夹、Reveal in Finder = 在 Finder 中显示、Reduce Motion = 减弱动态效果。
-- 不要用 `sort | uniq -d` 查重复 key：macOS 的排序规则会忽略标点，把 `"Settings"` 和 `"Settings…"` 误判为重复。`bin/localize.sh` 里的 Python 检查是精确的。
+- Terminology: pane = 面板, tab = 标签, session = 会话, host = 主机, split = 分屏, padding = 留白, Quick Terminal = 快速终端, floating window = 浮动窗口, pane header = 面板标题栏.
+- Keep in English: Agent, skill, shell, Tailscale, Dock, Display P3, Insert Path, Go to Anything, and the alternate app-icon names (Rexie, Bright, Twilight, Vibe, Shell, Spookie).
+- Apple's Simplified Chinese conventions: Copy = 拷贝 (Duplicate is 复制), Paste = 粘贴, Save = 存储, Full Screen = 全屏幕, Home Folder = 个人文件夹, Reveal in Finder = 在 Finder 中显示, Reduce Motion = 减弱动态效果.
+- Do not use `sort | uniq -d` to find duplicate keys: macOS collation ignores punctuation and reports `"Settings"` and `"Settings…"` as duplicates. The Python check in `bin/localize.sh` is exact.

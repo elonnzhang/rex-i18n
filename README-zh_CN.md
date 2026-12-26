@@ -1,8 +1,27 @@
+[English](README.md) | **简体中文**
+
 # rex-i18n — Rex 的多语言界面（非官方）
 
 给 [Rex](https://superlogical.com)（macOS 版）加上多种界面语言。**不修改 Rex 的程序代码**，只往 App 包里注入本地化资源，再用 ad-hoc 方式重新签名，做成一个独立的副本 `Rex-i18n.app`。原始的 `/Applications/Rex.app` 不受影响。
 
-目前提供的语言：
+## 当前适配版本
+
+| | |
+|---|---|
+| Rex App 版本 | **1.0.2**（`CFBundleVersion` 2522，arm64，`LSMinimumSystemVersion` 15.0） |
+| 适配 / 验证日期 | 2026-12-26，在 macOS 27.4 上验证 |
+| 翻译覆盖 | 设置搜索索引 90 / 90 项全部覆盖；简体 670 条、繁体 670 条、日语 671 条、韩语 671 条 |
+| 版本标记文件 | `REX-VERSION`（内容为 `1.0.2`） |
+
+查看本机安装的 Rex 版本：
+
+```sh
+/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Rex.app/Contents/Info.plist
+```
+
+`bin/localize.sh` 构建时会比对源 App 的版本和 `REX-VERSION`：一致则继续；不一致会提示"可能有新增或改动的文字"，并建议运行 `tools/find-untranslated.py --all` 检查。Rex 是自动更新的，更新后界面文字可能增减，翻译表需要跟着维护（见「维护：Rex 更新后」）。
+
+## 提供的语言
 
 | 语言 | 目录 | 显示名 | 说明 |
 |---|---|---|---|
@@ -30,20 +49,26 @@ Rex 的界面用 SwiftUI 写，`Text("…")`、`Toggle("…")`、`Label("…")`�
 ## 仓库内容
 
 ```
+install.sh                一键安装：构建副本 + 安装 Rex 动作（--uninstall 卸载）
+REX-VERSION               翻译表适配的 Rex 版本（localize.sh 用于比对）
 locales/
   zh-Hans.lproj/          简体中文：Localizable.strings + InfoPlist.strings
   zh-Hant.lproj/          繁体中文（生成文件，勿手改）
   ja.lproj/  ko.lproj/    日语、韩语
 bin/localize.sh           构建副本：复制 → 注入全部语言 → 改 Info.plist → 重签 → 可选启动
-bin/launch.sh             以指定语言启动已构建的副本（不重新构建，可多语言同时运行）
+bin/launch.sh             以指定语言启动已构建的副本（不重新构建，可多语言同时运行）；--quit 退出全部实例，--list 列出语言
+bin/install-rex-actions.sh  把 plugin-rex-i18n/init.lua 安装到 Rex 配置（~/.config/rex/init.lua），注册命令面板动作和快捷键
+plugin-rex-i18n/init.lua              Rex 集成：3 个 Rex 动作（启动 / 重建 / 退出多语言副本）
 tools/find-untranslated.py      找出某语言还没翻译的界面文字（维护用）
 tools/zh-hant-from-zh-hans.py   从 zh-Hans 生成 zh-Hant
+AGENTS.md                 给 agent 的仓库规则
 ```
 
 `bin/localize.sh` 做的事：
 
 | 步骤 | 命令 / 改动 |
 |---|---|
+| 版本检查 | 比对源 App 的 `CFBundleShortVersionString` 与 `REX-VERSION`，不一致时提示 |
 | 复制 | `ditto /Applications/Rex.app ~/Applications/Rex-i18n.app` |
 | 注入 | `ditto locales/<lang>.lproj <副本>/Contents/Resources/<lang>.lproj`（所有语言） |
 | Info.plist | `CFBundleLocalizations = [en, zh-Hans, zh-Hant, ja, ko]`、`CFBundleAllowMixedLocalizations = true` |
@@ -52,10 +77,21 @@ tools/zh-hant-from-zh-hans.py   从 zh-Hans 生成 zh-Hant
 
 `-AppleLanguages` 写在启动参数里，只对该进程生效，**不会改动系统语言，也不会影响正式版**。`-SUEnableAutomaticChecks NO` 关闭该进程的 Sparkle 自动更新检查。
 
+## 一键安装
+
+```sh
+./install.sh                      # 构建副本 + 安装 Rex 命令面板动作
+./install.sh --launch             # 同上，并以简体中文启动一个副本实例
+./install.sh --lang ja --launch   # 指定启动语言
+./install.sh --uninstall          # 退出并删除副本、移除 Rex 动作（不影响正式版）
+```
+
+`install.sh` 依次做：预检（macOS、Rex 版本与 `REX-VERSION` 比对）→ 构建 `~/Applications/Rex-i18n.app` → 安装 Rex 动作到 `~/.config/rex/init.lua`（找不到 `rex` 命令时自动跳过）→ 打印使用说明。只想重建副本时用下面的 `bin/localize.sh`。
+
 ## 使用
 
 ```sh
-# 构建副本（包含全部语言），不启动
+# 只构建副本（包含全部语言），不启动
 bin/localize.sh
 
 # 构建并以简体中文启动
@@ -73,6 +109,26 @@ bin/launch.sh --lang zh-Hans --restart
 ```
 
 启动后菜单栏显示 **Rex zh-CN / Rex zh-TW / Rex ja / Rex ko**，和正式版同时运行、互不干扰。退出某个实例：在它里面按 ⌘Q。删除副本：把 `~/Applications/Rex-i18n.app` 拖到废纸篓。
+
+## 作为 Rex 动作使用（命令面板 / 快捷键）
+
+Rex 没有"App 插件"接口——它的扩展机制是 `init.lua` 里的 Lua 动作和快捷键、`rex do` 脚本，以及 `rex.ui.pick` 这类命令面板提示，这些都运行在服务端，碰不到 App 包里的 `Localizable.strings`。所以**翻译本身不能做成 Rex 插件**，但可以把使用流程做成 Rex 动作：
+
+```sh
+bin/install-rex-actions.sh   # 安装到 ~/.config/rex/init.lua，并执行 rex config reload
+```
+
+安装后命令面板（⇧⌘P）里多出三个动作：
+
+| 动作 | 作用 | 快捷键 |
+|---|---|---|
+| Rex i18n: 启动多语言副本… | 弹出语言选择，启动一个副本实例（不重新构建，约 3 秒） | ⌥⌘I |
+| Rex i18n: 重建多语言副本… | 弹出语言选择，基于当前 `/Applications/Rex.app` 重新构建并重启（约 10–20 秒） | ⇧⌥⌘I |
+| Rex i18n: 退出所有多语言副本 | 结束副本的全部实例，不影响正式版 | — |
+
+语言列表来自副本里的 `InfoPlist.strings`（通过 `launch.sh --list`），所以新增语言后不需要改 Lua。动作也接受 `lang` 参数以便脚本调用：`rex do rex_i18n_launch lang=ja`。
+
+安装脚本是幂等的：多次运行只会替换 `init.lua` 里标记为 `rex-i18n` 的区块；如果 `init.lua` 里还有你自己的配置，会原样保留。要改快捷键，改 `plugin-rex-i18n/init.lua` 末尾的 `rex.bind` 两行后重新安装。
 
 ## 新增一种语言
 
@@ -108,11 +164,12 @@ bin/launch.sh --lang zh-Hans --restart
 
 ## 维护：Rex 更新后
 
-1. 正式版更新到新版本后，重新运行 `bin/localize.sh --launch`，副本就会基于新版本重建。
-2. 新版本可能新增界面文字。运行 `tools/find-untranslated.py --lang <语言>`，它会解析二进制里的设置搜索索引，列出该语言还没翻译的设置项；加 `--all` 则列出所有像界面文字的英文，人工筛选后翻译，追加到对应的 `Localizable.strings`。
+1. 正式版更新到新版本后，运行 `bin/localize.sh --lang <语言> --launch`，副本会基于新版本重建；脚本会提示版本与 `REX-VERSION` 不一致。
+2. 运行 `tools/find-untranslated.py --lang <语言>`：默认解析二进制里的设置搜索索引，精确列出该语言还没翻译的设置项；加 `--all` 则列出所有像界面文字的英文，人工筛选后翻译，追加到对应的 `Localizable.strings`。
 3. 不超过 15 字节的短标签（如 `Back`、`General`）提取不到，需要在运行中的副本里看哪里还是英文，直接把英文原文加进翻译表。
-4. 修改翻译表后重新运行 `bin/localize.sh`（资源文件改动后必须重签）。改了 zh-Hans 记得重新生成 zh-Hant。
-5. 各种语言的 key 集合应保持一致，可以用下面的命令核对：
+4. 确认新版本下各语言显示正常后，把新版本号写入 `REX-VERSION`，并更新本文件顶部的「当前适配版本」。
+5. 修改翻译表后重新运行 `bin/localize.sh`（资源文件改动后必须重签）。改了 zh-Hans 记得重新生成 zh-Hant。
+6. 各种语言的 key 集合应保持一致，可以用下面的命令核对：
    ```sh
    for l in locales/*.lproj; do echo "$l $(grep -c ' = "' $l/Localizable.strings)"; done
    ```
