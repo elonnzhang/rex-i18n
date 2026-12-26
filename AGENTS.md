@@ -8,7 +8,9 @@
 locales/<lang>.lproj/Localizable.strings   翻译表：key 是 SwiftUI 字面量的英文原文，value 是译文
 locales/<lang>.lproj/InfoPlist.strings     App 显示名（"Rex zh-CN" 等）
 bin/localize.sh   构建副本：复制 → 注入全部语言 → 改 Info.plist → 重签 → 可选启动（--lang 选语言）
-bin/launch.sh     以指定语言启动已构建的副本（--restart 先结束该副本的全部实例）
+bin/launch.sh     以指定语言启动已构建的副本（--restart 先结束该副本的全部实例；--quit 退出全部实例；--list 列出语言）
+bin/install-rex-actions.sh  把 rex/init.lua 安装到 ~/.config/rex/init.lua（幂等，只替换标记区块）
+rex/init.lua      Rex 集成：命令面板动作 rex_i18n_launch / rex_i18n_rebuild / rex_i18n_quit 及快捷键
 tools/find-untranslated.py       找出还没翻译的界面文字：默认精确解析设置搜索索引，--all 宽泛模式，--lang 指定语言
 tools/zh-hant-from-zh-hans.py    从 zh-Hans 生成 zh-Hant（OpenCC + 术语表）
 ```
@@ -41,6 +43,10 @@ Rex 更新后的流程：`bin/localize.sh --lang <语言> --launch` 重建 → `
 6. **不要动正式版。** 不修改 `/Applications/Rex.app`，不结束它的进程（用 `pgrep -f 'Rex.app/Contents/MacOS/Rex'` 可以看到它）。只操作 `~/Applications/Rex-i18n.app` 和它自己的进程（`pgrep -f 'Rex-i18n.app/Contents/MacOS/Rex'`）。
 7. **不要在副本的界面里改设置。** 副本与正式版共用同一个 bundle ID 和同一份 UserDefaults（`~/Library/Preferences/com.superlogical.rex.plist`），在副本里改选项会直接写进正式版配置。副本只用来查看界面。
 8. **语言只通过启动参数选择。** `-AppleLanguages "(<lang>)"` 写在 `open --args` 里，只影响该进程；不要改系统语言或正式版的 per-app 语言设置。
+
+## Rex 集成
+
+翻译本身不能做成 Rex 插件（Rex 的扩展机制都在服务端，碰不到 App 包）。`rex/init.lua` 只是把使用流程做成 Rex 动作：通过 `rex.exec` 调用 `bin/launch.sh` / `bin/localize.sh`，用 `rex.ui.pick` 选语言。改了它之后运行 `bin/install-rex-actions.sh` 重新安装，并用 `rex actions | grep rex_i18n`、`rex keymap | grep rex_i18n` 确认。结束副本进程只用 `bin/launch.sh --quit`（锚定可执行文件路径匹配），不要在 Lua 里用 `pkill -f` 做子串匹配——会误杀命令行里恰好含有该路径的 shell。
 
 ## 翻译规范
 

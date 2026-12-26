@@ -53,7 +53,9 @@ locales/
   zh-Hant.lproj/          繁体中文（生成文件，勿手改）
   ja.lproj/  ko.lproj/    日语、韩语
 bin/localize.sh           构建副本：复制 → 注入全部语言 → 改 Info.plist → 重签 → 可选启动
-bin/launch.sh             以指定语言启动已构建的副本（不重新构建，可多语言同时运行）
+bin/launch.sh             以指定语言启动已构建的副本（不重新构建，可多语言同时运行）；--quit 退出全部实例，--list 列出语言
+bin/install-rex-actions.sh  把 rex/init.lua 安装到 Rex 配置（~/.config/rex/init.lua），注册命令面板动作和快捷键
+rex/init.lua              Rex 集成：3 个 Rex 动作（启动 / 重建 / 退出多语言副本）
 tools/find-untranslated.py      找出某语言还没翻译的界面文字（维护用）
 tools/zh-hant-from-zh-hans.py   从 zh-Hans 生成 zh-Hant
 AGENTS.md                 给 agent 的仓库规则
@@ -93,6 +95,26 @@ bin/launch.sh --lang zh-Hans --restart
 ```
 
 启动后菜单栏显示 **Rex zh-CN / Rex zh-TW / Rex ja / Rex ko**，和正式版同时运行、互不干扰。退出某个实例：在它里面按 ⌘Q。删除副本：把 `~/Applications/Rex-i18n.app` 拖到废纸篓。
+
+## 作为 Rex 动作使用（命令面板 / 快捷键）
+
+Rex 没有"App 插件"接口——它的扩展机制是 `init.lua` 里的 Lua 动作和快捷键、`rex do` 脚本，以及 `rex.ui.pick` 这类命令面板提示，这些都运行在服务端，碰不到 App 包里的 `Localizable.strings`。所以**翻译本身不能做成 Rex 插件**，但可以把使用流程做成 Rex 动作：
+
+```sh
+bin/install-rex-actions.sh   # 安装到 ~/.config/rex/init.lua，并执行 rex config reload
+```
+
+安装后命令面板（⇧⌘P）里多出三个动作：
+
+| 动作 | 作用 | 快捷键 |
+|---|---|---|
+| Rex i18n: 启动多语言副本… | 弹出语言选择，启动一个副本实例（不重新构建，约 3 秒） | ⌥⌘I |
+| Rex i18n: 重建多语言副本… | 弹出语言选择，基于当前 `/Applications/Rex.app` 重新构建并重启（约 10–20 秒） | ⇧⌥⌘I |
+| Rex i18n: 退出所有多语言副本 | 结束副本的全部实例，不影响正式版 | — |
+
+语言列表来自副本里的 `InfoPlist.strings`（通过 `launch.sh --list`），所以新增语言后不需要改 Lua。动作也接受 `lang` 参数以便脚本调用：`rex do rex_i18n_launch lang=ja`。
+
+安装脚本是幂等的：多次运行只会替换 `init.lua` 里标记为 `rex-i18n` 的区块；如果 `init.lua` 里还有你自己的配置，会原样保留。要改快捷键，改 `rex/init.lua` 末尾的 `rex.bind` 两行后重新安装。
 
 ## 新增一种语言
 
