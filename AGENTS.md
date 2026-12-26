@@ -16,7 +16,7 @@ tools/find-untranslated.py       找出还没翻译的界面文字：默认精�
 tools/zh-hant-from-zh-hans.py    从 zh-Hans 生成 zh-Hant（OpenCC + 术语表）
 ```
 
-现有语言：`zh-Hans`、`zh-Hant`、`ja`、`ko`。
+现有语言：`zh-Hans`、`zh-Hant`、`ja`、`ko`、`fr`、`de`、`es`、`it`、`pt-BR`、`ru`。
 
 `REX-VERSION` 记录翻译表适配的 Rex 版本（当前 1.0.2，构建 2522）。`bin/localize.sh` 发现源 App 版本不同会提示；在新版本下确认各语言显示正常后，更新这个文件和两份 README 顶部的适配版本表。
 
@@ -39,7 +39,7 @@ Rex 更新后的流程：`bin/localize.sh --lang <语言> --launch` 重建 → `
 ## 硬性规则
 
 1. **翻译表的 key 不能改。** key 必须与英文原文逐字一致，包括 `…`、`’`、句末标点；带占位符的条目保留 `%@`、`%lld`。只改 value。
-2. **所有语言的 key 集合保持一致。** 新增条目时四种语言都要加（繁体可通过脚本重新生成）；删除时同样。核对：`for l in locales/*.lproj; do echo "$l $(grep -c ' = "' $l/Localizable.strings)"; done`
+2. **所有语言的 key 集合保持一致。** 新增条目时所有语言都要加（繁体可通过脚本重新生成）；删除时同样。核对：`for l in locales/*.lproj; do echo "$l $(grep -c ' = "' $l/Localizable.strings)"; done`
 3. **`zh-Hant.lproj` 是生成文件，不要手改。** 改了 zh-Hans 之后运行 `tools/zh-hant-from-zh-hans.py` 重新生成；要调整台湾用语就改该脚本里的 `TERMS` 术语表。
 4. **`.strings` 格式**：UTF-8，每行一条 `"key" = "value";`，不要把两条写在一行，文件以换行结尾。改完用 `plutil -lint` 校验。查重复 key 只能用 `bin/localize.sh` 里的 Python 检查，**不要用 `sort | uniq -d`**（macOS 的排序规则忽略标点，会把 `"Settings"` 和 `"Settings…"` 误判为重复）。
 5. **改了翻译表必须重新运行 `bin/localize.sh`**：资源改动会让签名失效，副本要重签才能启动。
@@ -60,7 +60,7 @@ Rex 更新后的流程：`bin/localize.sh --lang <语言> --launch` 重建 → `
 - 简体中文术语：pane = 面板，tab = 标签，session = 会话，host = 主机，split = 分屏，padding = 留白，Quick Terminal = 快速终端，floating window = 浮动窗口，pane header = 面板标题栏。Copy = 拷贝（Duplicate 才是"复制"）。
 - 保留英文：Agent、skill、shell、Tailscale、Dock、Display P3、Insert Path、Go to Anything，以及 App 图标备选名（Rexie、Bright、Twilight、Vibe、Shell、Spookie）。
 - 一个 key 在不同语境下含义不同、无法两全时，宁可不译（例如 `Light` 既是"浅色"也是字重"细体"，中文版没有这一条）。
-- 日语、韩语按 macOS 系统术语（コピー/ペースト/ウインドウ，복사/붙여넣기/윈도우 等）。
+- 日语、韩语按 macOS 系统术语（コピー/ペースト/ウインドウ，복사/붙여넣기/윈도우 等）；法语、德语、西班牙语、意大利语、葡萄牙语（巴西）、俄语也按各自语言的 macOS 系统术语。
 
 ## 已知的覆盖盲区
 

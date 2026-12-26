@@ -17,7 +17,7 @@ usage() {
   cat <<EOF
 Usage: $0 [--lang LANGUAGE] [--app copy.app] [--restart]
        $0 --list
-  --lang     language to launch (default zh-Hans), e.g. zh-Hans zh-Hant ja ko
+  --lang     language to launch (default zh-Hans), e.g. zh-Hans zh-Hant ja ko fr de es it pt-BR ru
   --app      the built copy (default ~/Applications/Rex-i18n.app)
   --restart  quit every running instance of the copy first, then launch
   --quit     quit every running instance of the copy (the official app is unaffected)

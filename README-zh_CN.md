@@ -12,7 +12,7 @@
 curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --launch
 ```
 
-这条命令会把仓库下载到 `~/.rex-i18n`，构建包含全部四种语言（简体中文、繁体中文、日语、韩语）的 `~/Applications/Rex-i18n.app`，并以简体中文启动一个副本实例。请保留 `~/.rex-i18n` 目录：安装的 Rex Action 会引用其中的脚本。
+这条命令会把仓库下载到 `~/.rex-i18n`，构建包含全部十种语言（简体中文、繁体中文、日语、韩语、法语、德语、西班牙语、意大利语、巴西葡萄牙语、俄语）的 `~/Applications/Rex-i18n.app`，并以简体中文启动一个副本实例。请保留 `~/.rex-i18n` 目录：安装的 Rex Action 会引用其中的脚本。
 
 换一种启动语言，或者只构建不启动：
 
@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh
 curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --uninstall          # 删除副本和 Rex 动作（不影响正式版）
 ```
 
-首次安装后也可以直接运行 `~/.rex-i18n/install.sh`（参数相同）。此后随时可以用 `~/.rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko>` 以任意语言启动，几种语言可以同时运行。如果 PATH 里有 `rex` 命令，还会同时安装三个命令面板动作（见下文「作为 Rex 动作使用」）。详细说明、Rex 更新后的重建方法以及手动用法见下文各节。
+首次安装后也可以直接运行 `~/.rex-i18n/install.sh`（参数相同）。此后随时可以用 `~/.rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko|fr|de|es|it|pt-BR|ru>` 以任意语言启动，几种语言可以同时运行。如果 PATH 里有 `rex` 命令，还会同时安装三个命令面板动作（见下文「作为 Rex 动作使用」）。详细说明、Rex 更新后的重建方法以及手动用法见下文各节。
 
 <details>
 <summary>备选方式：从 git clone 安装</summary>
@@ -58,7 +58,7 @@ git clone https://github.com/elonnzhang/rex-i18n.git ~/rex-i18n && ~/rex-i18n/in
 |---|---|
 | Rex App 版本 | **1.0.2**（`CFBundleVersion` 2522，arm64，`LSMinimumSystemVersion` 15.0） |
 | 适配 / 验证日期 | 2026-12-26，在 macOS 27.4 上验证 |
-| 翻译覆盖 | 设置搜索索引 90 / 90 项全部覆盖；简体 670 条、繁体 670 条、日语 671 条、韩语 671 条 |
+| 翻译覆盖 | 设置搜索索引 90 / 90 项全部覆盖；简体 670 条、繁体 670 条、日语 671 条、韩语 671 条、法语 670 条、德语 670 条、西班牙语 670 条、意大利语 670 条、巴西葡萄牙语 670 条、俄语 670 条 |
 | 版本标记文件 | `REX-VERSION`（内容为 `1.0.2`） |
 
 查看本机安装的 Rex 版本：
@@ -77,6 +77,12 @@ git clone https://github.com/elonnzhang/rex-i18n.git ~/rex-i18n && ~/rex-i18n/in
 | 繁体中文（台湾） | `locales/zh-Hant.lproj` | Rex zh-TW | 由 zh-Hans 经 OpenCC 转换 + 术语表校正生成 |
 | 日语 | `locales/ja.lproj` | Rex ja | 671 条，人工翻译 |
 | 韩语 | `locales/ko.lproj` | Rex ko | 671 条，人工翻译 |
+| 法语 | `locales/fr.lproj` | Rex fr | 670 条，AI 辅助翻译（欢迎母语者校对） |
+| 德语 | `locales/de.lproj` | Rex de | 670 条，AI 辅助翻译（欢迎母语者校对） |
+| 西班牙语 | `locales/es.lproj` | Rex es | 670 条，AI 辅助翻译（欢迎母语者校对） |
+| 意大利语 | `locales/it.lproj` | Rex it | 670 条，AI 辅助翻译（欢迎母语者校对） |
+| 巴西葡萄牙语 | `locales/pt-BR.lproj` | Rex pt-BR | 670 条，AI 辅助翻译（欢迎母语者校对） |
+| 俄语 | `locales/ru.lproj` | Rex ru | 670 条，AI 辅助翻译（欢迎母语者校对） |
 
 > 非官方做法。Rex 每次自动更新都会覆盖掉改动，需要重新运行一次 `bin/localize.sh`。
 
@@ -103,6 +109,9 @@ locales/
   zh-Hans.lproj/          简体中文：Localizable.strings + InfoPlist.strings
   zh-Hant.lproj/          繁体中文（生成文件，勿手改）
   ja.lproj/  ko.lproj/    日语、韩语
+  fr.lproj/  de.lproj/    法语、德语
+  es.lproj/  it.lproj/    西班牙语、意大利语
+  pt-BR.lproj/  ru.lproj/ 巴西葡萄牙语、俄语
 bin/localize.sh           构建副本：复制 → 注入全部语言 → 改 Info.plist → 重签 → 可选启动
 bin/launch.sh             以指定语言启动已构建的副本（不重新构建，可多语言同时运行）；--quit 退出全部实例，--list 列出语言
 bin/install-rex-actions.sh  把插件装到 ~/.config/rex/plugins/rex-i18n.lua，并在 ~/.config/rex/init.lua 里加载它：命令面板动作和快捷键
@@ -120,7 +129,7 @@ AGENTS.md                 给 agent 的仓库规则
 | 版本检查 | 比对源 App 的 `CFBundleShortVersionString` 与 `REX-VERSION`，不一致时提示 |
 | 复制 | `ditto --clone /Applications/Rex.app ~/Applications/Rex-i18n.app`（APFS clone，未改动的文件与原包共享数据块，副本几乎不占额外空间） |
 | 注入 | `ditto locales/<lang>.lproj <副本>/Contents/Resources/<lang>.lproj`（所有语言） |
-| Info.plist | `CFBundleLocalizations = [en, zh-Hans, zh-Hant, ja, ko]`、`CFBundleAllowMixedLocalizations = true` |
+| Info.plist | `CFBundleLocalizations = [en, locales/ 下的每个 .lproj]`、`CFBundleAllowMixedLocalizations = true` |
 | 重签 | `codesign --force --deep --sign - --preserve-metadata=entitlements,flags <副本>` |
 | 启动（可选） | `open -n -a <副本> --args -AppleLanguages "(<lang>)" -SUEnableAutomaticChecks NO` |
 
@@ -157,7 +166,7 @@ bin/launch.sh --lang zh-Hant
 bin/launch.sh --lang zh-Hans --restart
 ```
 
-启动后菜单栏显示 **Rex zh-CN / Rex zh-TW / Rex ja / Rex ko**，和正式版同时运行、互不干扰。退出某个实例：在它里面按 ⌘Q。删除副本：把 `~/Applications/Rex-i18n.app` 拖到废纸篓。
+启动后菜单栏显示对应语言的 App 名（**Rex zh-CN / Rex zh-TW / Rex ja / Rex ko / Rex fr / …**），和正式版同时运行、互不干扰。退出某个实例：在它里面按 ⌘Q。删除副本：把 `~/Applications/Rex-i18n.app` 拖到废纸篓。
 
 ## 作为 Rex Action 使用（命令面板 / 快捷键）
 
@@ -209,7 +218,7 @@ bin/install-rex-actions.sh   # 写入 ~/.config/rex/plugins/rex-i18n.lua，在 i
 - 副本是 ad-hoc 签名，首次启动如果被 Gatekeeper 拦下，右键 App →「打开」即可。
 - Sparkle 自动更新会用新版本整个替换 App，汉化随之丢失；正式版（`/Applications/Rex.app`）的更新不受影响。
 - 未验证的风险：passkey / Tailscale 登录状态依赖钥匙串里按签名授权的条目，ad-hoc 签名的副本可能读不到。副本里如果显示未登录，属正常现象，用正式版登录即可。
-- 同一个英文 key 在不同语境下含义不同时只能取其一（例如 `Light` 既是"浅色"也是字重"细体"）。zh-Hans/zh-Hant 里删掉了这类歧义 key；日语「ライト」、韩语「라이트」两种语境都成立，所以保留。
+- 同一个英文 key 在不同语境下含义不同时只能取其一（例如 `Light` 既是"浅色"也是字重"细体"）。zh-Hans/zh-Hant 以及 fr、de、es、it、pt-BR、ru 里删掉了这类歧义 key；日语「ライト」、韩语「라이트」两种语境都成立，所以保留。
 
 ## 维护：Rex 更新后
 

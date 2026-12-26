@@ -12,7 +12,7 @@ Requirements: macOS 15+, [Rex](https://superlogical.com) installed at `/Applicat
 curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --launch
 ```
 
-This downloads the repository into `~/.rex-i18n`, builds `~/Applications/Rex-i18n.app` with all four languages (Simplified Chinese, Traditional Chinese, Japanese, Korean), and launches an instance in Simplified Chinese. Keep the `~/.rex-i18n` directory: the Rex actions point to the scripts inside it.
+This downloads the repository into `~/.rex-i18n`, builds `~/Applications/Rex-i18n.app` with all ten languages (Simplified Chinese, Traditional Chinese, Japanese, Korean, French, German, Spanish, Italian, Brazilian Portuguese, Russian), and launches an instance in Simplified Chinese. Keep the `~/.rex-i18n` directory: the Rex actions point to the scripts inside it.
 
 Choose another launch language or skip launching:
 
@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh
 curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --uninstall          # remove the copy and the Rex actions (official app untouched)
 ```
 
-After the first install you can also run `~/.rex-i18n/install.sh` directly (with the same options). Launch any language at any time with `~/.rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko>`; several languages can run side by side. If `rex` is on your PATH, three command-palette actions are also installed (see "Rex actions" below). For details, rebuilds after a Rex update, and manual usage, see the sections below.
+After the first install you can also run `~/.rex-i18n/install.sh` directly (with the same options). Launch any language at any time with `~/.rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko|fr|de|es|it|pt-BR|ru>`; several languages can run side by side. If `rex` is on your PATH, three command-palette actions are also installed (see "Rex actions" below). For details, rebuilds after a Rex update, and manual usage, see the sections below.
 
 <details>
 <summary>Alternative: install from a git clone</summary>
@@ -58,7 +58,7 @@ The Rex actions in the command palette:
 |---|---|
 | Rex app version | **1.0.2** (`CFBundleVersion` 2522, arm64, `LSMinimumSystemVersion` 15.0) |
 | Adapted / verified | 2026-12-26, verified on macOS 27.4 |
-| Coverage | All 90 / 90 items of the Settings search index; zh-Hans 670 strings, zh-Hant 670, ja 671, ko 671 |
+| Coverage | All 90 / 90 items of the Settings search index; zh-Hans 670 strings, zh-Hant 670, ja 671, ko 671, fr 670, de 670, es 670, it 670, pt-BR 670, ru 670 |
 | Version marker | `REX-VERSION` (contains `1.0.2`) |
 
 Check the Rex version installed on your Mac:
@@ -77,6 +77,12 @@ Check the Rex version installed on your Mac:
 | Traditional Chinese (Taiwan) | `locales/zh-Hant.lproj` | Rex zh-TW | Generated from zh-Hans via OpenCC plus a Taiwan-terminology correction table |
 | Japanese | `locales/ja.lproj` | Rex ja | 671 strings, translated by hand |
 | Korean | `locales/ko.lproj` | Rex ko | 671 strings, translated by hand |
+| French | `locales/fr.lproj` | Rex fr | 670 strings, AI-assisted translation (native review welcome) |
+| German | `locales/de.lproj` | Rex de | 670 strings, AI-assisted translation (native review welcome) |
+| Spanish | `locales/es.lproj` | Rex es | 670 strings, AI-assisted translation (native review welcome) |
+| Italian | `locales/it.lproj` | Rex it | 670 strings, AI-assisted translation (native review welcome) |
+| Brazilian Portuguese | `locales/pt-BR.lproj` | Rex pt-BR | 670 strings, AI-assisted translation (native review welcome) |
+| Russian | `locales/ru.lproj` | Rex ru | 670 strings, AI-assisted translation (native review welcome) |
 
 > Unofficial approach. Every Rex auto-update overwrites the changes; run `bin/localize.sh` again afterwards.
 
@@ -103,6 +109,9 @@ locales/
   zh-Hans.lproj/          Simplified Chinese: Localizable.strings + InfoPlist.strings
   zh-Hant.lproj/          Traditional Chinese (generated file, do not edit by hand)
   ja.lproj/  ko.lproj/    Japanese, Korean
+  fr.lproj/  de.lproj/    French, German
+  es.lproj/  it.lproj/    Spanish, Italian
+  pt-BR.lproj/  ru.lproj/ Brazilian Portuguese, Russian
 bin/localize.sh           Build the copy: copy → inject all languages → edit Info.plist → re-sign → optional launch
 bin/launch.sh             Launch the built copy in a given language (no rebuild; several languages can run side by side); --quit quits all instances, --list lists languages
 bin/install-rex-actions.sh  Install the plugin into ~/.config/rex/plugins/rex-i18n.lua and load it from ~/.config/rex/init.lua: command-palette actions and shortcuts
@@ -120,7 +129,7 @@ What `bin/localize.sh` does:
 | Version check | Compare the source app's `CFBundleShortVersionString` with `REX-VERSION`, warn on mismatch |
 | Copy | `ditto --clone /Applications/Rex.app ~/Applications/Rex-i18n.app` (APFS clone: unchanged files share blocks with the original, so the copy takes almost no extra disk space) |
 | Inject | `ditto locales/<lang>.lproj <copy>/Contents/Resources/<lang>.lproj` (all languages) |
-| Info.plist | `CFBundleLocalizations = [en, zh-Hans, zh-Hant, ja, ko]`, `CFBundleAllowMixedLocalizations = true` |
+| Info.plist | `CFBundleLocalizations = [en, <every .lproj under locales/>]`, `CFBundleAllowMixedLocalizations = true` |
 | Re-sign | `codesign --force --deep --sign - --preserve-metadata=entitlements,flags <copy>` |
 | Launch (optional) | `open -n -a <copy> --args -AppleLanguages "(<lang>)" -SUEnableAutomaticChecks NO` |
 
@@ -157,7 +166,7 @@ bin/launch.sh --lang zh-Hant
 bin/launch.sh --lang zh-Hans --restart
 ```
 
-The menu bar shows **Rex zh-CN / Rex zh-TW / Rex ja / Rex ko**; the copies run alongside the official app without interfering with it. Quit an instance with ⌘Q inside it. Delete the copy by moving `~/Applications/Rex-i18n.app` to the Trash.
+The menu bar shows the localized app name (**Rex zh-CN / Rex zh-TW / Rex ja / Rex ko / Rex fr / …**); the copies run alongside the official app without interfering with it. Quit an instance with ⌘Q inside it. Delete the copy by moving `~/Applications/Rex-i18n.app` to the Trash.
 
 ## Rex actions (command palette / shortcuts)
 
@@ -209,7 +218,7 @@ These can only be fixed by the developers switching to localizable strings.
 - The copy is ad-hoc signed. If Gatekeeper blocks the first launch, right-click the app and choose "Open".
 - Sparkle auto-updates replace the whole app with the new version, wiping the localization; updates of the official app (`/Applications/Rex.app`) are unaffected.
 - Unverified risk: passkey / Tailscale sign-in state depends on keychain items authorized by code signature, which an ad-hoc-signed copy may not be able to read. If the copy appears signed out, that is expected — sign in with the official app.
-- When one English key has different meanings in different contexts, only one translation is possible (e.g. `Light` means both the light color scheme and the light font weight). zh-Hans/zh-Hant drop such ambiguous keys; Japanese 「ライト」 and Korean 「라이트」 work in both contexts, so they are kept.
+- When one English key has different meanings in different contexts, only one translation is possible (e.g. `Light` means both the light color scheme and the light font weight). zh-Hans/zh-Hant and the tables for fr, de, es, it, pt-BR and ru drop such ambiguous keys; Japanese 「ライト」 and Korean 「라이트」 work in both contexts, so they are kept.
 
 ## Maintenance: after a Rex update
 
