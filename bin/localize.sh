@@ -46,6 +46,16 @@ done
 [ -d "$LOCALES/$LANG_ID.lproj" ] || { echo "没有语言: $LANG_ID（可用: $(cd "$LOCALES" && ls -d *.lproj | sed 's/\.lproj$//' | tr '\n' ' ')）" >&2; exit 1; }
 LANGS="$(cd "$LOCALES" && ls -d *.lproj | sed 's/\.lproj$//' | tr '\n' ' ')"
 
+# 翻译表适配的 Rex 版本记录在 REX-VERSION；源 App 版本不同时提示检查新增文字
+SRC_VER="$("$PB" -c 'Print :CFBundleShortVersionString' "$SOURCE/Contents/Info.plist" 2>/dev/null || echo '?')"
+ADP_VER="$(cat "$REPO/REX-VERSION" 2>/dev/null || echo '?')"
+if [ "$SRC_VER" != "$ADP_VER" ]; then
+  echo "==> 注意: 源 Rex 是 $SRC_VER，翻译表适配的是 $ADP_VER。可能有新增或改动的文字，"
+  echo "    构建后运行 tools/find-untranslated.py --all 检查，并考虑更新 REX-VERSION。"
+else
+  echo "==> Rex 版本 $SRC_VER 与翻译表适配的版本一致"
+fi
+
 echo "==> 校验翻译文件"
 for l in $LANGS; do
   plutil -lint "$LOCALES/$l.lproj/Localizable.strings" "$LOCALES/$l.lproj/InfoPlist.strings" >/dev/null

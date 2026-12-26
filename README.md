@@ -2,7 +2,24 @@
 
 给 [Rex](https://superlogical.com)（macOS 版）加上多种界面语言。**不修改 Rex 的程序代码**，只往 App 包里注入本地化资源，再用 ad-hoc 方式重新签名，做成一个独立的副本 `Rex-i18n.app`。原始的 `/Applications/Rex.app` 不受影响。
 
-目前提供的语言：
+## 当前适配版本
+
+| | |
+|---|---|
+| Rex App 版本 | **1.0.2**（`CFBundleVersion` 2522，arm64，`LSMinimumSystemVersion` 15.0） |
+| 适配 / 验证日期 | 2026-12-26，在 macOS 27.4 上验证 |
+| 翻译覆盖 | 设置搜索索引 90 / 90 项全部覆盖；简体 670 条、繁体 670 条、日语 671 条、韩语 671 条 |
+| 版本标记文件 | `REX-VERSION`（内容为 `1.0.2`） |
+
+查看本机安装的 Rex 版本：
+
+```sh
+/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Rex.app/Contents/Info.plist
+```
+
+`bin/localize.sh` 构建时会比对源 App 的版本和 `REX-VERSION`：一致则继续；不一致会提示"可能有新增或改动的文字"，并建议运行 `tools/find-untranslated.py --all` 检查。Rex 是自动更新的，更新后界面文字可能增减，翻译表需要跟着维护（见「维护：Rex 更新后」）。
+
+## 提供的语言
 
 | 语言 | 目录 | 显示名 | 说明 |
 |---|---|---|---|
@@ -30,6 +47,7 @@ Rex 的界面用 SwiftUI 写，`Text("…")`、`Toggle("…")`、`Label("…")`�
 ## 仓库内容
 
 ```
+REX-VERSION               翻译表适配的 Rex 版本（localize.sh 用于比对）
 locales/
   zh-Hans.lproj/          简体中文：Localizable.strings + InfoPlist.strings
   zh-Hant.lproj/          繁体中文（生成文件，勿手改）
@@ -38,12 +56,14 @@ bin/localize.sh           构建副本：复制 → 注入全部语言 → 改 I
 bin/launch.sh             以指定语言启动已构建的副本（不重新构建，可多语言同时运行）
 tools/find-untranslated.py      找出某语言还没翻译的界面文字（维护用）
 tools/zh-hant-from-zh-hans.py   从 zh-Hans 生成 zh-Hant
+AGENTS.md                 给 agent 的仓库规则
 ```
 
 `bin/localize.sh` 做的事：
 
 | 步骤 | 命令 / 改动 |
 |---|---|
+| 版本检查 | 比对源 App 的 `CFBundleShortVersionString` 与 `REX-VERSION`，不一致时提示 |
 | 复制 | `ditto /Applications/Rex.app ~/Applications/Rex-i18n.app` |
 | 注入 | `ditto locales/<lang>.lproj <副本>/Contents/Resources/<lang>.lproj`（所有语言） |
 | Info.plist | `CFBundleLocalizations = [en, zh-Hans, zh-Hant, ja, ko]`、`CFBundleAllowMixedLocalizations = true` |
@@ -108,11 +128,12 @@ bin/launch.sh --lang zh-Hans --restart
 
 ## 维护：Rex 更新后
 
-1. 正式版更新到新版本后，重新运行 `bin/localize.sh --launch`，副本就会基于新版本重建。
-2. 新版本可能新增界面文字。运行 `tools/find-untranslated.py --lang <语言>`，它会解析二进制里的设置搜索索引，列出该语言还没翻译的设置项；加 `--all` 则列出所有像界面文字的英文，人工筛选后翻译，追加到对应的 `Localizable.strings`。
+1. 正式版更新到新版本后，运行 `bin/localize.sh --lang <语言> --launch`，副本会基于新版本重建；脚本会提示版本与 `REX-VERSION` 不一致。
+2. 运行 `tools/find-untranslated.py --lang <语言>`：默认解析二进制里的设置搜索索引，精确列出该语言还没翻译的设置项；加 `--all` 则列出所有像界面文字的英文，人工筛选后翻译，追加到对应的 `Localizable.strings`。
 3. 不超过 15 字节的短标签（如 `Back`、`General`）提取不到，需要在运行中的副本里看哪里还是英文，直接把英文原文加进翻译表。
-4. 修改翻译表后重新运行 `bin/localize.sh`（资源文件改动后必须重签）。改了 zh-Hans 记得重新生成 zh-Hant。
-5. 各种语言的 key 集合应保持一致，可以用下面的命令核对：
+4. 确认新版本下各语言显示正常后，把新版本号写入 `REX-VERSION`，并更新本文件顶部的「当前适配版本」。
+5. 修改翻译表后重新运行 `bin/localize.sh`（资源文件改动后必须重签）。改了 zh-Hans 记得重新生成 zh-Hant。
+6. 各种语言的 key 集合应保持一致，可以用下面的命令核对：
    ```sh
    for l in locales/*.lproj; do echo "$l $(grep -c ' = "' $l/Localizable.strings)"; done
    ```
