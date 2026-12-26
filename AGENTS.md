@@ -51,6 +51,10 @@ Rex 更新后的流程：`bin/localize.sh --lang <语言> --launch` 重建 → `
 
 翻译本身不能做成 Rex 插件（Rex 的扩展机制都在服务端，碰不到 App 包）。`plugin-rex-i18n/init.lua` 只是把使用流程做成 Rex 动作：通过 `rex.exec` 调用 `bin/launch.sh` / `bin/localize.sh`，用 `rex.ui.pick` 选语言。改了它之后运行 `bin/install-rex-actions.sh` 重新安装，并用 `rex actions | grep rex_i18n`、`rex keymap | grep rex_i18n` 确认。结束副本进程只用 `bin/launch.sh --quit`（锚定可执行文件路径匹配），不要在 Lua 里用 `pkill -f` 做子串匹配——会误杀命令行里恰好含有该路径的 shell。
 
+## 语言约定
+
+脚本（`install.sh`、`bin/*.sh`、`tools/*.py`）和 `plugin-rex-i18n/init.lua` 的注释、输出信息、命令面板动作标题**只用英文**，不要出现中文。中文只出现在翻译表（`locales/`）、繁体术语表的数据部分和中文文档里。
+
 ## 翻译规范
 
 - 简体中文术语：pane = 面板，tab = 标签，session = 会话，host = 主机，split = 分屏，padding = 留白，Quick Terminal = 快速终端，floating window = 浮动窗口，pane header = 面板标题栏。Copy = 拷贝（Duplicate 才是"复制"）。

@@ -118,13 +118,13 @@ Rex 没有"App 插件"接口——它的扩展机制是 `init.lua` 里的 Lua �
 bin/install-rex-actions.sh   # 安装到 ~/.config/rex/init.lua，并执行 rex config reload
 ```
 
-安装后命令面板（⇧⌘P）里多出三个动作：
+安装后命令面板（⇧⌘P）里多出三个动作（脚本和动作标题只用英文）：
 
 | 动作 | 作用 | 快捷键 |
 |---|---|---|
-| Rex i18n: 启动多语言副本… | 弹出语言选择，启动一个副本实例（不重新构建，约 3 秒） | ⌥⌘I |
-| Rex i18n: 重建多语言副本… | 弹出语言选择，基于当前 `/Applications/Rex.app` 重新构建并重启（约 10–20 秒） | ⇧⌥⌘I |
-| Rex i18n: 退出所有多语言副本 | 结束副本的全部实例，不影响正式版 | — |
+| `rex_i18n_launch`（Rex i18n: Launch Multilingual Copy…） | 弹出语言选择，启动一个副本实例（不重新构建，约 3 秒） | ⌥⌘I |
+| `rex_i18n_rebuild`（Rex i18n: Rebuild Multilingual Copy…） | 弹出语言选择，基于当前 `/Applications/Rex.app` 重新构建并重启（约 10–20 秒） | ⇧⌥⌘I |
+| `rex_i18n_quit`（Rex i18n: Quit All Multilingual Copies） | 结束副本的全部实例，不影响正式版 | — |
 
 语言列表来自副本里的 `InfoPlist.strings`（通过 `launch.sh --list`），所以新增语言后不需要改 Lua。动作也接受 `lang` 参数以便脚本调用：`rex do rex_i18n_launch lang=ja`。
 

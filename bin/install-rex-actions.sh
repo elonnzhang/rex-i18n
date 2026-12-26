@@ -1,18 +1,19 @@
 #!/bin/bash
-# 把 plugin-rex-i18n/init.lua 安装到 Rex 的配置文件（init.lua），并让服务端重新加载。
+# Install plugin-rex-i18n/init.lua into Rex's configuration file (init.lua) and reload the server config.
 #
-#   配置文件不存在      → 直接写入
-#   已有本工具的区块    → 替换该区块（保留文件其余部分）
-#   存在但没有本区块    → 追加到文件末尾
-#   --remove            → 删除该区块（文件里只剩空白时连同文件一起删除）
+#   config file missing         → write it
+#   our block already present   → replace that block (the rest of the file is kept)
+#   file exists without block   → append the block to the end
+#   --remove                    → delete the block (and the file itself if nothing else is left)
 #
-# plugin-rex-i18n/init.lua 是模板，其中的 @REPO@ 会被替换成本仓库的实际路径（由本脚本所在位置推算）。
+# plugin-rex-i18n/init.lua is a template: @REPO@ is replaced with this repository's actual path,
+# derived from this script's own location.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$REPO/plugin-rex-i18n/init.lua"
 
-# 生成填好路径的区块内容。Lua 字符串里需要转义反斜杠和双引号。
+# Render the block with the repository path filled in. Backslashes and double quotes are escaped for a Lua string literal.
 render_block() {
   local luapath="${REPO//\\/\\\\}"
   luapath="${luapath//\"/\\\"}"
@@ -30,19 +31,24 @@ fi
 BEGIN='-- >>> rex-i18n begin'
 END='-- <<< rex-i18n end'
 
-remove_block() {
-  if [ ! -e "$DEST" ]; then echo "配置文件不存在: ${DEST}"; return 0; fi
+# Print the file without our block (from the BEGIN line through the END line).
+strip_block() {
   awk -v b="$BEGIN" -v e="$END" '
     index($0, b) { skip = 1 }
     skip && index($0, e) { skip = 0; next }
     !skip { print }
-  ' "$DEST" > "$DEST.tmp"
+  ' "$1"
+}
+
+remove_block() {
+  if [ ! -e "$DEST" ]; then echo "Config file not found: ${DEST}"; return 0; fi
+  strip_block "$DEST" > "$DEST.tmp"
   if [ -z "$(tr -d '[:space:]' < "$DEST.tmp")" ]; then
     rm -f "$DEST.tmp" "$DEST"
-    echo "已删除 ${DEST}（里面只有 rex-i18n 区块）"
+    echo "Deleted ${DEST} (it contained nothing but the rex-i18n block)"
   else
     mv "$DEST.tmp" "$DEST"
-    echo "已从 ${DEST} 移除 rex-i18n 区块"
+    echo "Removed the rex-i18n block from ${DEST}"
   fi
   if command -v rex >/dev/null 2>&1; then
     echo "==> rex config reload"
@@ -58,20 +64,15 @@ fi
 mkdir -p "$(dirname "$DEST")"
 if [ ! -e "$DEST" ]; then
   render_block > "$DEST"
-  echo "已创建 $DEST"
+  echo "Created $DEST"
 elif grep -q -F -- "$BEGIN" "$DEST"; then
-  # 删除旧区块（从 BEGIN 行到 END 行），再追加新区块
-  awk -v b="$BEGIN" -v e="$END" '
-    index($0, b) { skip = 1 }
-    skip && index($0, e) { skip = 0; next }
-    !skip { print }
-  ' "$DEST" > "$DEST.tmp"
+  strip_block "$DEST" > "$DEST.tmp"
   render_block >> "$DEST.tmp"
   mv "$DEST.tmp" "$DEST"
-  echo "已更新 $DEST 中的 rex-i18n 区块"
+  echo "Updated the rex-i18n block in $DEST"
 else
   { printf '\n\n'; render_block; } >> "$DEST"
-  echo "已追加到 $DEST"
+  echo "Appended to $DEST"
 fi
 
 echo

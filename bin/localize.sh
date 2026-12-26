@@ -1,13 +1,14 @@
 #!/bin/bash
-# 用本仓库的翻译资源构建一个多语言版 Rex 副本。
+# Build a multilingual copy of Rex from the translation tables in this repository.
 #
-#   复制原始 Rex.app  →  注入 locales/ 下所有语言  →  修改 Info.plist
-#   →  ad-hoc 重签（保留 entitlements 和 hardened runtime 标志）  →  可选：以指定语言启动
+#   copy the original Rex.app  →  inject every language under locales/  →  edit Info.plist
+#   →  re-sign ad hoc (keeping entitlements and the hardened-runtime flag)  →  optionally launch
 #
-# 不会改动原始 App，也不会改动系统或正式版的语言设置：副本只在自己的进程里
-# 通过启动参数 -AppleLanguages 使用指定语言。
+# The original app, the system language and the official app's language settings are never touched:
+# the copy only uses the requested language in its own process, via the -AppleLanguages launch argument.
 #
-# 副本内含全部语言，启动时用 --lang 选择；几种语言可以同时运行（见 bin/launch.sh）。
+# The copy contains every language; pick one at launch time with --lang. Several languages can run
+# side by side (see bin/launch.sh).
 set -euo pipefail
 
 SOURCE="/Applications/Rex.app"
@@ -19,14 +20,15 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 LOCALES="$REPO/locales"
 PB=/usr/libexec/PlistBuddy
 
+list_langs() { (cd "$LOCALES" && ls -d *.lproj 2>/dev/null | sed 's/\.lproj$//' | tr '\n' ' '); }
+
 usage() {
   cat <<EOF
-用法: $0 [--source Rex.app] [--dest 输出路径.app] [--lang 语言] [--launch]
-  --source   要复制的原始 Rex（默认 /Applications/Rex.app）
-  --dest     副本输出路径（默认 ~/Applications/Rex-i18n.app）
-  --lang     启动时使用的语言（默认 zh-Hans）。可用语言见 locales/ 目录：
-             $(cd "$LOCALES" && ls -d *.lproj 2>/dev/null | sed 's/\.lproj$//' | tr '\n' ' ')
-  --launch   构建完成后启动副本（仅该进程使用指定语言）
+Usage: $0 [--source Rex.app] [--dest output.app] [--lang LANGUAGE] [--launch]
+  --source   Rex.app to copy from (default /Applications/Rex.app)
+  --dest     where to write the copy (default ~/Applications/Rex-i18n.app)
+  --lang     language to launch with (default zh-Hans). Available languages: $(list_langs)
+  --launch   launch the copy once it is built (only that process uses the language)
 EOF
 }
 
@@ -37,51 +39,53 @@ while [ $# -gt 0 ]; do
     --lang)   LANG_ID="$2"; shift 2 ;;
     --launch) DO_LAUNCH=1; shift ;;
     -h|--help) usage; exit 0 ;;
-    *) echo "未知参数: $1" >&2; usage; exit 2 ;;
+    *) echo "Unknown argument: $1" >&2; usage; exit 2 ;;
   esac
 done
 
-[ -d "$SOURCE/Contents/MacOS" ] || { echo "找不到 Rex: $SOURCE" >&2; exit 1; }
-[ "$SOURCE" != "$DEST" ] || { echo "输出路径不能和原始 App 相同" >&2; exit 1; }
-[ -d "$LOCALES/$LANG_ID.lproj" ] || { echo "没有语言: $LANG_ID（可用: $(cd "$LOCALES" && ls -d *.lproj | sed 's/\.lproj$//' | tr '\n' ' ')）" >&2; exit 1; }
-LANGS="$(cd "$LOCALES" && ls -d *.lproj | sed 's/\.lproj$//' | tr '\n' ' ')"
+[ -d "$SOURCE/Contents/MacOS" ] || { echo "Rex not found: $SOURCE" >&2; exit 1; }
+[ "$SOURCE" != "$DEST" ] || { echo "The output path must differ from the original app" >&2; exit 1; }
+[ -d "$LOCALES/$LANG_ID.lproj" ] || { echo "No such language: $LANG_ID (available: $(list_langs))" >&2; exit 1; }
+LANGS="$(list_langs)"
 
-# 翻译表适配的 Rex 版本记录在 REX-VERSION；源 App 版本不同时提示检查新增文字
+# REX-VERSION records the Rex version the translation tables were adapted to; warn when the source app differs.
 SRC_VER="$("$PB" -c 'Print :CFBundleShortVersionString' "$SOURCE/Contents/Info.plist" 2>/dev/null || echo '?')"
 ADP_VER="$(cat "$REPO/REX-VERSION" 2>/dev/null || echo '?')"
 if [ "$SRC_VER" != "$ADP_VER" ]; then
-  echo "==> 注意: 源 Rex 是 $SRC_VER，翻译表适配的是 $ADP_VER。可能有新增或改动的文字，"
-  echo "    构建后运行 tools/find-untranslated.py --all 检查，并考虑更新 REX-VERSION。"
+  echo "==> WARNING: source Rex is $SRC_VER but the translation tables target $ADP_VER."
+  echo "    Strings may have been added or changed. After building, run tools/find-untranslated.py --all"
+  echo "    and consider updating REX-VERSION."
 else
-  echo "==> Rex 版本 $SRC_VER 与翻译表适配的版本一致"
+  echo "==> Rex version $SRC_VER matches the version the translation tables target"
 fi
 
-echo "==> 校验翻译文件"
+echo "==> Validating translation tables"
 for l in $LANGS; do
   plutil -lint "$LOCALES/$l.lproj/Localizable.strings" "$LOCALES/$l.lproj/InfoPlist.strings" >/dev/null
-  # 用 Python 做精确的重复 key 检查（macOS 的 sort/uniq 会忽略标点，会把 "Settings" 和 "Settings…" 当成重复）
+  # Exact duplicate-key check in Python: macOS sort/uniq collation ignores punctuation and would report
+  # "Settings" and "Settings…" as duplicates of each other.
   python3 - "$LOCALES/$l.lproj/Localizable.strings" "$l" <<'EOF'
 import re, sys, collections
 keys = [m.group(1) for line in open(sys.argv[1], encoding="utf-8")
         for m in [re.match(r'^"((?:[^"\\]|\\.)*)" = ', line)] if m]
 dup = [k for k, v in collections.Counter(keys).items() if v > 1]
-print(f"    {sys.argv[2]}: {len(keys)} 条，重复 key: {dup if dup else '无'}")
+print(f"    {sys.argv[2]}: {len(keys)} strings, duplicate keys: {dup if dup else 'none'}")
 sys.exit(1 if dup else 0)
 EOF
 done
 
-echo "==> 复制 $SOURCE -> $DEST"
+echo "==> Copying $SOURCE -> $DEST"
 rm -rf "$DEST"
 mkdir -p "$(dirname "$DEST")"
 ditto "$SOURCE" "$DEST"
 
-echo "==> 注入语言包: $LANGS"
+echo "==> Injecting languages: $LANGS"
 for l in $LANGS; do
   ditto "$LOCALES/$l.lproj" "$DEST/Contents/Resources/$l.lproj"
 done
 
 PLIST="$DEST/Contents/Info.plist"
-echo "==> 修改 Info.plist（CFBundleLocalizations / CFBundleAllowMixedLocalizations）"
+echo "==> Editing Info.plist (CFBundleLocalizations / CFBundleAllowMixedLocalizations)"
 "$PB" -c 'Delete :CFBundleAllowMixedLocalizations' "$PLIST" 2>/dev/null || true
 "$PB" -c 'Delete :CFBundleLocalizations' "$PLIST" 2>/dev/null || true
 "$PB" -c 'Add :CFBundleLocalizations array' -c 'Add :CFBundleLocalizations:0 string en' "$PLIST"
@@ -92,12 +96,12 @@ for l in $LANGS; do
 done
 "$PB" -c 'Add :CFBundleAllowMixedLocalizations bool true' "$PLIST"
 
-echo "==> ad-hoc 重签"
+echo "==> Re-signing ad hoc"
 codesign --force --deep --sign - --preserve-metadata=entitlements,flags "$DEST" 2>&1 | tail -1
-codesign --verify --deep --strict "$DEST" && echo "    签名验证通过"
+codesign --verify --deep --strict "$DEST" && echo "    signature verified"
 
 if [ "$DO_LAUNCH" -eq 1 ]; then
   "$REPO/bin/launch.sh" --app "$DEST" --lang "$LANG_ID" --restart
 fi
 
-echo "完成: $DEST"
+echo "Done: $DEST"

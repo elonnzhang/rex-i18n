@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""找出 Rex 里尚未翻译的界面文字。两种模式：
+"""Find UI strings in Rex that have not been translated yet. Two modes:
 
-  tools/find-untranslated.py            # 默认：解析「设置搜索索引」，精确列出设置项
-  tools/find-untranslated.py --all      # 宽泛模式：列出二进制里所有像界面文字的字面量
+  tools/find-untranslated.py            # default: parse the Settings search index and list settings exactly
+  tools/find-untranslated.py --all      # broad mode: list every literal in the binary that looks like UI text
   tools/find-untranslated.py --all /path/to/Rex.app
 
-用途：Rex 更新后，用它找出新增的界面文字，人工筛选、翻译后追加到
+Purpose: after a Rex update, use it to find new UI strings; review, translate and append them to
 zh-Hans.lproj/Localizable.strings。
 
-原理：
-  * 设置搜索索引在二进制里有固定格式，连续几行分别是：
-        标题（可选） → 设置 ID → 说明（以句号结尾） → 关键词（以 "setting preference" 结尾）
-    据此可以精确提取每个设置项的标题和说明。
-  * SwiftUI 的 Text("…") / Toggle("…") / Label("…") 等字面量会被编译进字符串表，
-    可用 strings 提取；宽泛模式用启发式规则过滤。
+How it works:
+  * The Settings search index has a fixed layout in the binary; consecutive lines are:
+        title (optional) -> settings ID -> description (ends with a period) -> keywords (end with "setting preference")
+    This makes it possible to extract the title and description of every setting exactly.
+  * SwiftUI literals such as Text("…"), Toggle("…") and Label("…") are compiled into the string table
+    and can be extracted with strings; broad mode filters them with heuristics.
 
-局限：
-  Swift 把不超过 15 字节的短字符串内联在代码里，strings 提取不到
-  （例如 "Back"、"General"、"Hide Sidebar"）。这类短标签只能在运行时
-  通过辅助功能树（Accessibility）读取界面来发现。
+Limitations:
+  Swift stores strings of 15 bytes or less inline in the code, where strings cannot find them
+  (e.g. "Back", "General", "Hide Sidebar"). Such short labels can only be found at runtime
+  by reading the UI through the accessibility tree.
 """
 import os
 import re
@@ -34,10 +34,10 @@ repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 binary = os.path.join(app, "Contents", "MacOS", "Rex")
 table = os.path.join(repo, "locales", f"{lang}.lproj", "Localizable.strings")
 if not os.path.isfile(table):
-    sys.exit(f"没有语言 {lang}，可用: " + " ".join(sorted(d[:-6] for d in os.listdir(os.path.join(repo, "locales")) if d.endswith(".lproj"))))
+    sys.exit(f"No such language: {lang}; available: " + " ".join(sorted(d[:-6] for d in os.listdir(os.path.join(repo, "locales")) if d.endswith(".lproj"))))
 
 if not os.path.isfile(binary):
-    sys.exit(f"找不到 {binary}")
+    sys.exit(f"Not found: {binary}")
 
 
 def unescape(s: str) -> str:
@@ -55,7 +55,7 @@ lines = subprocess.run(["strings", "-n", "3", binary], capture_output=True, text
 is_id = re.compile(r"^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z0-9-]+)+$")
 
 if not mode_all:
-    # ---- 精确模式：解析设置搜索索引 ----
+    # ---- exact mode: parse the Settings search index ----
     entries = []  # (id, title, description)
     for n, line in enumerate(lines):
         if not line.endswith(" setting preference"):
@@ -71,13 +71,13 @@ if not mode_all:
         entries.append((sid, title, desc))
 
     todo = [e for e in entries if (e[1] and e[1] not in known) or (e[2] and e[2] not in known)]
-    print(f"设置索引共 {len(entries)} 项，其中 {len(todo)} 项的标题或说明尚未翻译：\n")
+    print(f"Settings index has {len(entries)} items; {len(todo)} have an untranslated title or description:\n")
     for sid, title, desc in todo:
         marks = []
         if title and title not in known:
-            marks.append("标题")
+            marks.append("title")
         if desc and desc not in known:
-            marks.append("说明")
+            marks.append("description")
         print(f"[{'/'.join(marks)}] {sid}")
         if title:
             print(f"    {title}")
@@ -85,11 +85,11 @@ if not mode_all:
             print(f"    {desc}")
     sys.exit(0)
 
-# ---- 宽泛模式：启发式过滤 ----
+# ---- broad mode: heuristic filtering ----
 reject_chars = set('/\\{}=<>_|;~`$^@[]":')
 noise = re.compile(r"\.swift|\.js\b|\.json|\.plist|\.sock|\.txt|https?:|com\.|://|%{public}|^\s*//", re.I)
 camel = re.compile(r"[a-z][A-Z]")
-mixed_alnum = re.compile(r"^(?=.*[A-Za-z])(?=.*\d)\S+$")  # 字母数字混合的 token，如 UTF8、SHA256
+mixed_alnum = re.compile(r"^(?=.*[A-Za-z])(?=.*\d)\S+$")  # tokens mixing letters and digits, e.g. UTF8, SHA256
 
 labels, sentences = [], []
 for raw in lines:
@@ -111,9 +111,9 @@ for raw in lines:
         continue
     (sentences if s.endswith(".") else labels).append(s)
 
-for title, items in (("说明文字（以句号结尾）", sorted(set(sentences))), ("标签 / 短语", sorted(set(labels)))):
-    print(f"\n===== {title}: {len(set(items))} 条 =====")
+for title, items in (("Sentences (ending with a period)", sorted(set(sentences))), ("Labels / phrases", sorted(set(labels)))):
+    print(f"\n===== {title}: {len(set(items))} =====")
     for s in items:
         print(s)
 
-print(f"\n{lang} 翻译表现有 {len(known)} 条。以上为候选，需人工筛选后再翻译。")
+print(f"\nThe {lang} table currently has {len(known)} strings. The list above is candidates; review before translating.")

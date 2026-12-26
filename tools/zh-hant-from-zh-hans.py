@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""从 zh-Hans 生成 zh-Hant（台灣用語）的翻譯表。
+"""Generate the zh-Hant (Traditional Chinese, Taiwan terminology) table from zh-Hans.
 
-做法：先用佔位符保護需要指定譯法的詞（因為 OpenCC 會把一些簡體中不同的詞合併，
-例如「拷贝 / 复制」都會變成「複製」），再用 OpenCC 的 s2twp（簡體 → 台灣正體 + 用語）
-轉換，最後把佔位符還原成指定譯法。
+Method: terms that need a specific translation are first protected with placeholders (OpenCC merges some
+distinct Simplified terms, e.g. both 拷贝 and 复制 become 複製), then the text is converted with OpenCC s2twp
+(Simplified -> Traditional with Taiwan phrases), and finally the placeholders are restored to the chosen terms.
 
-用法：
-  tools/zh-hant-from-zh-hans.py            # 寫入 locales/zh-Hant.lproj/Localizable.strings
-  tools/zh-hant-from-zh-hans.py --diff     # 只顯示與現有檔案的差異
+Usage:
+  tools/zh-hant-from-zh-hans.py            # write locales/zh-Hant.lproj/Localizable.strings
+  tools/zh-hant-from-zh-hans.py --diff     # only show differences against the existing file
 
-依賴（建議裝在臨時 venv 裡，不影響系統 Python）：
+Dependency (a throwaway venv is recommended so the system Python is untouched):
   python3 -m venv /tmp/opencc-venv && /tmp/opencc-venv/bin/pip install opencc-python-reimplemented
   /tmp/opencc-venv/bin/python tools/zh-hant-from-zh-hans.py
 """
@@ -20,15 +20,15 @@ import sys
 try:
     from opencc import OpenCC
 except ImportError:
-    sys.exit("需要 opencc：pip install opencc-python-reimplemented")
+    sys.exit("opencc is required: pip install opencc-python-reimplemented")
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SRC = os.path.join(ROOT, "locales", "zh-Hans.lproj", "Localizable.strings")
 DST = os.path.join(ROOT, "locales", "zh-Hant.lproj", "Localizable.strings")
 
-# (簡體詞, 台灣正體譯法)。順序有意義：長詞在前。
+# (Simplified term, Taiwan Traditional rendering). Order matters: longer phrases first.
 TERMS = [
-    # —— 操作 ——
+    # --- operations ---
     ("拷贝", "拷貝"),                 # Copy（macOS 台灣用「拷貝」）
     ("复制", "複製"),                 # Duplicate
     ("撤销", "還原"),                 # Undo
@@ -62,7 +62,7 @@ TERMS = [
     ("查找", "尋找"),
     ("筛选", "篩選"),
     ("登录", "登入"),
-    # —— 術語 ——
+    # --- terminology ---
     ("快捷键", "快速鍵"),
     ("终端", "終端機"),
     ("会话", "工作階段"),
@@ -126,7 +126,7 @@ TERMS = [
     ("连接", "連線"),
     ("应用", "套用"),
 ]
-# 只在 key 含 "tab" 時才把「标签」譯成「分頁」（Tags 仍是「標籤」）
+# Translate 标签 as 分頁 (tab) only when the key contains "tab"; "Tags" stays 標籤.
 TAB_TERMS = [("标签栏", "分頁列"), ("标签", "分頁")]
 
 
@@ -152,8 +152,8 @@ def convert_line(line: str, cc) -> str:
     for token, dst in mapping:
         value = value.replace(token, dst)
     value = value.replace("這臺", "這部")
-    value = re.sub(r"“([^”]*)”", r"「\1」", value)   # 台灣用「」
-    # 中英文之間加空格（與 zh-Hans 一致）
+    value = re.sub(r"“([^”]*)”", r"「\1」", value)   # Taiwan uses corner quotes
+    # Put a space between Chinese and Latin text (as in zh-Hans)
     value = re.sub(r"([\u4e00-\u9fff])([A-Za-z0-9])", r"\1 \2", value)
     value = re.sub(r"([A-Za-z0-9])([\u4e00-\u9fff])", r"\1 \2", value)
     return f"{head}{value}{tail}\n"
@@ -168,7 +168,7 @@ def main():
     if diff_only:
         old = open(DST, encoding="utf-8").read() if os.path.exists(DST) else ""
         if old == text:
-            print("zh-Hant 已是最新")
+            print("zh-Hant is up to date")
         else:
             import difflib
             sys.stdout.writelines(difflib.unified_diff(old.splitlines(True), text.splitlines(True), "zh-Hant(old)", "zh-Hant(new)"))
@@ -176,7 +176,7 @@ def main():
     os.makedirs(os.path.dirname(DST), exist_ok=True)
     with open(DST, "w", encoding="utf-8") as f:
         f.write(text)
-    print(f"已寫入 {DST}（{sum(1 for l in out if ' = ' in l)} 條）")
+    print(f"Wrote {DST} ({sum(1 for l in out if ' = ' in l)} strings)")
 
 
 if __name__ == "__main__":

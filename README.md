@@ -118,13 +118,13 @@ Rex has no "app plugin" interface. Its extension mechanisms are Lua actions and 
 bin/install-rex-actions.sh   # Install into ~/.config/rex/init.lua and run rex config reload
 ```
 
-After installing, three actions appear in the command palette (⇧⌘P). Their titles are currently in Chinese:
+After installing, three actions appear in the command palette (⇧⌘P):
 
 | Action | What it does | Shortcut |
 |---|---|---|
-| `rex_i18n_launch` ("Rex i18n: 启动多语言副本…") | Prompts for a language and launches an instance of the copy (no rebuild, about 3 seconds) | ⌥⌘I |
-| `rex_i18n_rebuild` ("Rex i18n: 重建多语言副本…") | Prompts for a language, rebuilds the copy from the current `/Applications/Rex.app` and relaunches it (10–20 seconds) | ⇧⌥⌘I |
-| `rex_i18n_quit` ("Rex i18n: 退出所有多语言副本") | Quits every instance of the copy; the official app is unaffected | — |
+| `rex_i18n_launch` ("Rex i18n: Launch Multilingual Copy…") | Prompts for a language and launches an instance of the copy (no rebuild, about 3 seconds) | ⌥⌘I |
+| `rex_i18n_rebuild` ("Rex i18n: Rebuild Multilingual Copy…") | Prompts for a language, rebuilds the copy from the current `/Applications/Rex.app` and relaunches it (10–20 seconds) | ⇧⌥⌘I |
+| `rex_i18n_quit` ("Rex i18n: Quit All Multilingual Copies") | Quits every instance of the copy; the official app is unaffected | — |
 
 The language list is read from the copy's `InfoPlist.strings` (via `launch.sh --list`), so adding a language requires no Lua changes. The actions also accept a `lang` argument for scripting: `rex do rex_i18n_launch lang=ja`.
 

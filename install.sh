@@ -1,13 +1,13 @@
 #!/bin/bash
-# rex-i18n 一键安装：构建多语言版 Rex 副本，并安装 Rex 命令面板动作。
+# rex-i18n one-step install: build the multilingual Rex copy and install the Rex command-palette actions.
 #
-#   ./install.sh                   构建副本 + 安装 Rex 动作
-#   ./install.sh --launch          同上，并以简体中文启动一个副本实例
+#   ./install.sh                   Build the copy and install the Rex actions
+#   ./install.sh --launch          Same, then launch an instance in Simplified Chinese
 #   ./install.sh --lang ja --launch
-#   ./install.sh --no-actions      只构建副本，不安装 Rex 动作
-#   ./install.sh --uninstall       退出并删除副本、移除 Rex 动作（不影响正式版）
+#   ./install.sh --no-actions      Build the copy only, skip the Rex actions
+#   ./install.sh --uninstall       Quit and delete the copy and remove the Rex actions (official app untouched)
 #
-# 不会改动 /Applications/Rex.app、系统语言设置或正式版的配置。
+# Never touches /Applications/Rex.app, the system language, or the official app's configuration.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
@@ -31,70 +31,69 @@ while [ $# -gt 0 ]; do
     --no-actions) DO_ACTIONS=0; shift ;;
     --uninstall)  DO_UNINSTALL=1; shift ;;
     -h|--help)    usage; exit 0 ;;
-    *) echo "未知参数: $1" >&2; usage; exit 2 ;;
+    *) echo "Unknown argument: $1" >&2; usage; exit 2 ;;
   esac
 done
 
 step() { printf '\n==> %s\n' "$1"; }
 
 if [ "$DO_UNINSTALL" -eq 1 ]; then
-  step "退出副本实例"
-  [ -d "$DEST" ] && "$REPO/bin/launch.sh" --app "$DEST" --quit || echo "副本不存在，跳过"
-  step "删除副本 $DEST"
+  step "Quitting copy instances"
+  if [ -d "$DEST" ]; then "$REPO/bin/launch.sh" --app "$DEST" --quit; else echo "Copy not found, skipping"; fi
+  step "Deleting copy $DEST"
   rm -rf "$DEST"
   if command -v rex >/dev/null 2>&1; then
-    step "移除 Rex 动作"
+    step "Removing Rex actions"
     "$REPO/bin/install-rex-actions.sh" --remove
   else
-    echo "找不到 rex 命令，请手动删除 ~/.config/rex/init.lua 里标记为 rex-i18n 的区块"
+    echo "The rex command was not found; remove the block marked rex-i18n from ~/.config/rex/init.lua manually"
   fi
-  printf '\n完成。正式版 Rex 未受影响。\n'
+  printf '\nDone. The official Rex app is untouched.\n'
   exit 0
 fi
 
-# ---------- 预检 ----------
-step "预检"
-[ "$(uname -s)" = "Darwin" ] || { echo "只支持 macOS" >&2; exit 1; }
-[ -d "$SOURCE/Contents/MacOS" ] || { echo "找不到 Rex: $SOURCE（可用 --source 指定）" >&2; exit 1; }
-echo "Rex 版本: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$SOURCE/Contents/Info.plist" 2>/dev/null || echo '?')，翻译表适配: $(cat "$REPO/REX-VERSION" 2>/dev/null || echo '?')"
+# ---------- preflight ----------
+step "Preflight"
+[ "$(uname -s)" = "Darwin" ] || { echo "macOS only" >&2; exit 1; }
+[ -d "$SOURCE/Contents/MacOS" ] || { echo "Rex not found: $SOURCE (use --source to point at it)" >&2; exit 1; }
+echo "Rex version: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$SOURCE/Contents/Info.plist" 2>/dev/null || echo '?'); translation tables target: $(cat "$REPO/REX-VERSION" 2>/dev/null || echo '?')"
 if [ "$DO_ACTIONS" -eq 1 ]; then
   if command -v rex >/dev/null 2>&1; then
-    echo "rex 命令: $(command -v rex)"
+    echo "rex command: $(command -v rex)"
   else
-    echo "找不到 rex 命令，将跳过 Rex 动作的安装（之后可运行 bin/install-rex-actions.sh）"
+    echo "rex command not found; skipping the Rex actions (install them later with bin/install-rex-actions.sh)"
     DO_ACTIONS=0
   fi
 fi
 
-# ---------- 构建副本 ----------
-step "构建副本"
-# shellcheck disable=SC2086
+# ---------- build ----------
+step "Building the copy"
 "$REPO/bin/localize.sh" --source "$SOURCE" --dest "$DEST"
 
-# ---------- 安装 Rex 动作 ----------
+# ---------- Rex actions ----------
 if [ "$DO_ACTIONS" -eq 1 ]; then
-  step "安装 Rex 动作到 ~/.config/rex/init.lua"
+  step "Installing Rex actions into ~/.config/rex/init.lua"
   "$REPO/bin/install-rex-actions.sh"
 fi
 
-# ---------- 启动 ----------
+# ---------- launch ----------
 if [ "$DO_LAUNCH" -eq 1 ]; then
-  step "以 ${LANG_ID} 启动副本"
+  step "Launching the copy in ${LANG_ID}"
   "$REPO/bin/launch.sh" --app "$DEST" --lang "$LANG_ID"
 fi
 
-# ---------- 总结 ----------
+# ---------- summary ----------
 cat <<EOF
 
-完成。
-  副本:        $DEST
-  可用语言:    $("$REPO/bin/launch.sh" --app "$DEST" --list | cut -f1 | tr '\n' ' ')
-  启动:        $REPO/bin/launch.sh --lang <语言>      （几种语言可以同时运行）
-  退出:        在副本里按 ⌘Q，或 $REPO/bin/launch.sh --quit
+Done.
+  Copy:          $DEST
+  Languages:     $("$REPO/bin/launch.sh" --app "$DEST" --list | cut -f1 | tr '\n' ' ')
+  Launch:        $REPO/bin/launch.sh --lang <language>      (several languages can run side by side)
+  Quit:          Press Cmd-Q in the copy, or $REPO/bin/launch.sh --quit
 EOF
 if [ "$DO_ACTIONS" -eq 1 ]; then
   cat <<EOF
-  Rex 动作:    命令面板里的 "Rex i18n: 启动多语言副本…"（⌥⌘I）、"…重建…"（⇧⌥⌘I）、"…退出…"
+  Rex actions:   "Rex i18n: Launch Multilingual Copy…" (Opt-Cmd-I), "…Rebuild…" (Shift-Opt-Cmd-I), "…Quit All…" in the command palette
 EOF
 fi
-echo "  注意:        副本与正式版共用设置，不要在副本里改选项。"
+echo "  Note:         The copy shares its settings with the official app; do not change options inside the copy."
