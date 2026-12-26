@@ -681,3 +681,26 @@
 "Force style" = "强制样式";
 "Opens Advanced Font Settings" = "打开高级字体设置";
 "Included automatically when Force theme palette for text is enabled." = "启用“强制文字使用主题调色板”时自动包含。";
+
+/* ===== 补充：设置搜索索引的标题 / 说明变体 ===== */
+"Set Update Channel" = "设置更新通道";
+"Set Update Automation" = "设置更新自动化";
+"Chooses the release channel Rex updates from." = "选择 Rex 从哪个发布通道获取更新。";
+"Chooses whether Rex only offers updates, downloads them, or installs them." = "选择 Rex 是仅提示更新、自动下载，还是自动安装。";
+"Sets the socket path of a custom SSH agent." = "设置自定义 SSH 代理的 socket 路径。";
+"Chooses the agent ssh asks for keys when reaching ssh:// hosts." = "选择 ssh 连接 ssh:// 主机时向哪个代理请求密钥。";
+"Render Bold and Italic" = "渲染粗体和斜体";
+"Draws bold and italic text, only one of them, or neither." = "渲染粗体和斜体文字、只渲染其一，或都不渲染。";
+"Shows Rex's icon in the Dock, the menu bar, or both." = "在 Dock、菜单栏或两者中显示 Rex 图标。";
+"Chooses the artwork of Rex's app icon." = "选择 Rex App 图标的图案。";
+"Turns trackpad gestures for panes and the sidebar on or off." = "开启或关闭面板和侧栏的触控板手势。";
+"Focus Follows Mouse" = "焦点跟随鼠标";
+"Autobalance Splits" = "自动均分面板";
+"Inactive Pane Surface Opacity" = "非活动面板底色不透明度";
+"Inactive Pane Content Opacity" = "非活动面板内容不透明度";
+"Active Pane Highlight Opacity" = "活动面板高亮不透明度";
+"Active Pane Highlight Color" = "活动面板高亮颜色";
+"Highlight Active Pane Edges" = "高亮活动面板边缘";
+"Always shows pane headers, shows them on hover, or hides them." = "始终显示面板标题栏、悬停时显示或隐藏。";
+"Chooses Comfortable or Compact pane surfaces and spacing." = "选择“舒适”或“紧凑”的面板外观和间距。";
+"Chooses whether closing a tab, pane, or session asks first: never, automatically when a program in it still matters, or always." = "选择关闭标签、面板或会话前是否询问：从不、仅当其中仍有重要程序在运行时自动询问，或始终询问。";
