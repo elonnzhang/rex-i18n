@@ -1,24 +1,21 @@
 #!/bin/bash
-# Install plugin-rex-i18n/init.lua into Rex's configuration file (init.lua) and reload the server config.
+# Install the rex-i18n plugin into Rex's plugins directory and load it from Rex's configuration file (init.lua).
 #
-#   config file missing         → write it
-#   our block already present   → replace that block (the rest of the file is kept)
-#   file exists without block   → append the block to the end
-#   --remove                    → delete the block (and the file itself if nothing else is left)
+#   plugin file:  <config dir>/plugins/rex-i18n.lua   (rendered from plugin-rex-i18n/rex-i18n.lua)
+#   init.lua:     a small block marked "rex-i18n" with a dofile line that loads the plugin
 #
-# plugin-rex-i18n/init.lua is a template: @REPO@ is replaced with this repository's actual path,
+#   --remove      delete the plugin file and remove the block from init.lua
+#                 (init.lua itself is deleted only if nothing else is left in it)
+#
+# Rex's own config loader reads only init.lua; it does not scan the plugins directory by itself,
+# hence the dofile line. The block in init.lua is idempotent: repeated installs replace only that block.
+#
+# plugin-rex-i18n/rex-i18n.lua is a template: @REPO@ is replaced with this repository's actual path,
 # derived from this script's own location.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$REPO/plugin-rex-i18n/init.lua"
-
-# Render the block with the repository path filled in. Backslashes and double quotes are escaped for a Lua string literal.
-render_block() {
-  local luapath="${REPO//\\/\\\\}"
-  luapath="${luapath//\"/\\\"}"
-  awk -v repo="$luapath" '{gsub("@REPO@", repo); print}' "$SRC"
-}
+SRC="$REPO/plugin-rex-i18n/rex-i18n.lua"
 
 if [ -n "${REX_CONFIG:-}" ]; then
   DEST="$REX_CONFIG"
@@ -27,9 +24,32 @@ elif [ -n "${XDG_CONFIG_HOME:-}" ]; then
 else
   DEST="$HOME/.config/rex/init.lua"
 fi
+CONFIG_DIR="$(dirname "$DEST")"
+PLUGIN_DIR="$CONFIG_DIR/plugins"
+PLUGIN_FILE="$PLUGIN_DIR/rex-i18n.lua"
 
 BEGIN='-- >>> rex-i18n begin'
 END='-- <<< rex-i18n end'
+
+# Escape a path for use inside a Lua double-quoted string.
+lua_escape() {
+  local s="${1//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  printf '%s' "$s"
+}
+
+# Render the plugin file with the repository path filled in.
+render_plugin() {
+  awk -v repo="$(lua_escape "$REPO")" '{gsub("@REPO@", repo); print}' "$SRC"
+}
+
+# Render the block added to init.lua: just a dofile of the installed plugin file.
+render_block() {
+  printf '%s\n' "$BEGIN"
+  printf '%s\n' "-- Managed by rex-i18n/bin/install-rex-actions.sh; loads the rex-i18n plugin in the plugins directory."
+  printf 'dofile("%s")\n' "$(lua_escape "$PLUGIN_FILE")"
+  printf '%s\n' "$END"
+}
 
 # Print the file without our block (from the BEGIN line through the END line).
 strip_block() {
@@ -40,28 +60,44 @@ strip_block() {
   ' "$1"
 }
 
-remove_block() {
-  if [ ! -e "$DEST" ]; then echo "Config file not found: ${DEST}"; return 0; fi
-  strip_block "$DEST" > "$DEST.tmp"
-  if [ -z "$(tr -d '[:space:]' < "$DEST.tmp")" ]; then
-    rm -f "$DEST.tmp" "$DEST"
-    echo "Deleted ${DEST} (it contained nothing but the rex-i18n block)"
-  else
-    mv "$DEST.tmp" "$DEST"
-    echo "Removed the rex-i18n block from ${DEST}"
-  fi
+reload() {
   if command -v rex >/dev/null 2>&1; then
+    echo "==> rex config check"
+    rex config check
     echo "==> rex config reload"
     rex config reload
+  else
+    echo "The rex command was not found; the plugin takes effect when Rex next loads its config"
   fi
 }
 
 if [ "${1:-}" = "--remove" ]; then
-  remove_block
+  if [ -e "$PLUGIN_FILE" ]; then
+    rm -f "$PLUGIN_FILE"
+    echo "Deleted $PLUGIN_FILE"
+    rmdir "$PLUGIN_DIR" 2>/dev/null || true
+  else
+    echo "Plugin file not found: $PLUGIN_FILE"
+  fi
+  if [ -e "$DEST" ] && grep -q -F -- "$BEGIN" "$DEST"; then
+    strip_block "$DEST" > "$DEST.tmp"
+    if [ -z "$(tr -d '[:space:]' < "$DEST.tmp")" ]; then
+      rm -f "$DEST.tmp" "$DEST"
+      echo "Deleted $DEST (it contained nothing but the rex-i18n block)"
+    else
+      mv "$DEST.tmp" "$DEST"
+      echo "Removed the rex-i18n block from $DEST"
+    fi
+  fi
+  reload
   exit 0
 fi
 
-mkdir -p "$(dirname "$DEST")"
+mkdir -p "$PLUGIN_DIR"
+render_plugin > "$PLUGIN_FILE"
+echo "Installed $PLUGIN_FILE"
+
+mkdir -p "$CONFIG_DIR"
 if [ ! -e "$DEST" ]; then
   render_block > "$DEST"
   echo "Created $DEST"
@@ -72,11 +108,8 @@ elif grep -q -F -- "$BEGIN" "$DEST"; then
   echo "Updated the rex-i18n block in $DEST"
 else
   { printf '\n\n'; render_block; } >> "$DEST"
-  echo "Appended to $DEST"
+  echo "Appended the rex-i18n block to $DEST"
 fi
 
 echo
-echo "==> rex config check"
-rex config check
-echo "==> rex config reload"
-rex config reload
+reload

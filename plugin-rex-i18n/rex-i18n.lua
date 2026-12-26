@@ -1,7 +1,7 @@
--- >>> rex-i18n begin (managed by rex-i18n/bin/install-rex-actions.sh; do not edit this block by hand)
 -- rex-i18n integration for Rex: launch, rebuild and quit the multilingual copy from the command palette or shortcuts.
 --
--- Install: bin/install-rex-actions.sh (fills in the repository path, writes ~/.config/rex/init.lua, runs rex config reload)
+-- Install: bin/install-rex-actions.sh (fills in the repository path, copies this file to ~/.config/rex/plugins/rex-i18n.lua,
+--          adds a dofile line to ~/.config/rex/init.lua, runs rex config reload)
 -- This file is a template: @REPO@ is replaced with the repository's actual path at install time.
 --            Edit this file and reinstall rather than editing the installed copy.
 -- Prerequisite: the copy has been built with bin/localize.sh (~/Applications/Rex-i18n.app)
@@ -78,4 +78,3 @@ rex.action{
 -- Shortcuts: Option-Command-I launches, Shift-Option-Command-I rebuilds. Delete or change these two lines as you like.
 rex.bind("alt+cmd+i", "rex_i18n_launch")
 rex.bind("alt+cmd+shift+i", "rex_i18n_rebuild")
--- <<< rex-i18n end

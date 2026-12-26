@@ -6,23 +6,32 @@ Adds interface languages to [Rex](https://superlogical.com) for macOS. **No prog
 
 ## Quick start (one-step install)
 
-Requirements: macOS 15+, [Rex](https://superlogical.com) installed at `/Applications/Rex.app`, and `git`. The `rex` CLI is optional (needed only for the command-palette actions).
+Requirements: macOS 15+, [Rex](https://superlogical.com) installed at `/Applications/Rex.app`, and `curl` (built into macOS). The `rex` CLI is optional (needed only for the command-palette actions).
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --launch
+```
+
+This downloads the repository into `~/.rex-i18n`, builds `~/Applications/Rex-i18n.app` with all four languages (Simplified Chinese, Traditional Chinese, Japanese, Korean), and launches an instance in Simplified Chinese. Keep the `~/.rex-i18n` directory: the Rex actions point to the scripts inside it.
+
+Choose another launch language or skip launching:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --lang ja --launch   # launch in Japanese
+curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s --                      # build only, do not launch
+curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --uninstall          # remove the copy and the Rex actions (official app untouched)
+```
+
+After the first install you can also run `~/.rex-i18n/install.sh` directly (with the same options). Launch any language at any time with `~/.rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko>`; several languages can run side by side. If `rex` is on your PATH, three command-palette actions are also installed (see "Rex actions" below). For details, rebuilds after a Rex update, and manual usage, see the sections below.
+
+<details>
+<summary>Alternative: install from a git clone</summary>
 
 ```sh
 git clone https://github.com/elonnzhang/rex-i18n.git ~/rex-i18n && ~/rex-i18n/install.sh --launch
 ```
 
-This builds `~/Applications/Rex-i18n.app` with all four languages (Simplified Chinese, Traditional Chinese, Japanese, Korean) and launches an instance in Simplified Chinese. Keep the `~/rex-i18n` directory: the Rex actions point to the scripts inside it.
-
-Choose another launch language or skip launching:
-
-```sh
-~/rex-i18n/install.sh --lang ja --launch   # launch in Japanese
-~/rex-i18n/install.sh                      # build only, do not launch
-~/rex-i18n/install.sh --uninstall          # remove the copy and the Rex actions (official app untouched)
-```
-
-After installing, launch any language at any time with `~/rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko>`; several languages can run side by side. If `rex` is on your PATH, three command-palette actions are also installed (see "Rex actions" below). For details, rebuilds after a Rex update, and manual usage, see the sections below.
+</details>
 
 ## Currently adapted version
 
@@ -77,8 +86,8 @@ locales/
   ja.lproj/  ko.lproj/    Japanese, Korean
 bin/localize.sh           Build the copy: copy → inject all languages → edit Info.plist → re-sign → optional launch
 bin/launch.sh             Launch the built copy in a given language (no rebuild; several languages can run side by side); --quit quits all instances, --list lists languages
-bin/install-rex-actions.sh  Install plugin-rex-i18n/init.lua into Rex's config (~/.config/rex/init.lua): command-palette actions and shortcuts
-plugin-rex-i18n/init.lua  Rex integration: 3 Rex actions (launch / rebuild / quit the multilingual copy)
+bin/install-rex-actions.sh  Install the plugin into ~/.config/rex/plugins/rex-i18n.lua and load it from ~/.config/rex/init.lua: command-palette actions and shortcuts
+plugin-rex-i18n/rex-i18n.lua  Rex integration plugin: 3 Rex actions (launch / rebuild / quit the multilingual copy)
 tools/find-untranslated.py      Find UI strings not yet translated for a language (maintenance)
 tools/zh-hant-from-zh-hans.py   Generate zh-Hant from zh-Hans
 AGENTS.md                 Rules for coding agents working in this repo (in Chinese)
@@ -106,7 +115,7 @@ What `bin/localize.sh` does:
 ./install.sh --uninstall          # Quit and delete the copy, remove the Rex actions (the official app is untouched)
 ```
 
-`install.sh` runs a preflight check (macOS, Rex version vs. `REX-VERSION`), builds `~/Applications/Rex-i18n.app`, installs the Rex actions into `~/.config/rex/init.lua` (skipped automatically if the `rex` command is not found), and prints usage notes. To rebuild the copy only, use `bin/localize.sh` below.
+`install.sh` runs a preflight check (macOS, Rex version vs. `REX-VERSION`), builds `~/Applications/Rex-i18n.app`, installs the Rex plugin into `~/.config/rex/plugins/rex-i18n.lua` and loads it from `~/.config/rex/init.lua` (skipped automatically if the `rex` command is not found), and prints usage notes. To rebuild the copy only, use `bin/localize.sh` below.
 
 ## Usage
 
@@ -132,10 +141,10 @@ The menu bar shows **Rex zh-CN / Rex zh-TW / Rex ja / Rex ko**; the copies run a
 
 ## Rex actions (command palette / shortcuts)
 
-Rex has no "app plugin" interface. Its extension mechanisms are Lua actions and shortcuts in `init.lua`, `rex do` scripts, and command-palette prompts such as `rex.ui.pick` — all of which run on the server and cannot reach `Localizable.strings` inside the app bundle. So **the translations themselves cannot be a Rex plugin**, but the workflow can be exposed as Rex actions:
+Rex has no "app plugin" interface. Its extension mechanisms are Lua actions and shortcuts loaded from `init.lua` (and files it loads, such as plugins in `~/.config/rex/plugins`), `rex do` scripts, and command-palette prompts such as `rex.ui.pick` — all of which run on the server and cannot reach `Localizable.strings` inside the app bundle. So **the translations themselves cannot be a Rex plugin**, but the workflow can be exposed as Rex actions:
 
 ```sh
-bin/install-rex-actions.sh   # Install into ~/.config/rex/init.lua and run rex config reload
+bin/install-rex-actions.sh   # Write ~/.config/rex/plugins/rex-i18n.lua, load it from init.lua, run rex config reload
 ```
 
 After installing, three actions appear in the command palette (⇧⌘P):
@@ -148,7 +157,7 @@ After installing, three actions appear in the command palette (⇧⌘P):
 
 The language list is read from the copy's `InfoPlist.strings` (via `launch.sh --list`), so adding a language requires no Lua changes. The actions also accept a `lang` argument for scripting: `rex do rex_i18n_launch lang=ja`.
 
-The installer is idempotent: repeated runs only replace the block marked `rex-i18n` in `init.lua`; any other configuration of your own in that file is preserved. To change the shortcuts, edit the two `rex.bind` lines at the end of `plugin-rex-i18n/init.lua` and reinstall. `plugin-rex-i18n/init.lua` is a template — the `@REPO@` placeholder is filled in with the repository's actual path at install time.
+The installer is idempotent: it copies the rendered plugin to `~/.config/rex/plugins/rex-i18n.lua` and keeps only a small block marked `rex-i18n` (a `dofile` line) in `init.lua`; any other configuration of your own in that file is preserved. Rex does not scan the plugins directory on its own, which is why that line is needed. To change the shortcuts, edit the two `rex.bind` lines at the end of `plugin-rex-i18n/rex-i18n.lua` and reinstall. `plugin-rex-i18n/rex-i18n.lua` is a template — the `@REPO@` placeholder is filled in with the repository's actual path at install time.
 
 ## Adding a language
 

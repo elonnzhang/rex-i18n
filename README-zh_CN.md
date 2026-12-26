@@ -6,23 +6,32 @@
 
 ## 快速开始（一键安装）
 
-前提：macOS 15 及以上、Rex 已安装在 `/Applications/Rex.app`，以及 `git`。`rex` 命令行是可选的（只影响命令面板动作的安装）。
+前提：macOS 15 及以上、Rex 已安装在 `/Applications/Rex.app`，以及 `curl`（macOS 自带）。`rex` 命令行是可选的（只影响命令面板动作的安装）。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --launch
+```
+
+这条命令会把仓库下载到 `~/.rex-i18n`，构建包含全部四种语言（简体中文、繁体中文、日语、韩语）的 `~/Applications/Rex-i18n.app`，并以简体中文启动一个副本实例。请保留 `~/.rex-i18n` 目录：安装的 Rex Action 会引用其中的脚本。
+
+换一种启动语言，或者只构建不启动：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --lang ja --launch   # 以日语启动
+curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s --                      # 只构建，不启动
+curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --uninstall          # 删除副本和 Rex 动作（不影响正式版）
+```
+
+首次安装后也可以直接运行 `~/.rex-i18n/install.sh`（参数相同）。此后随时可以用 `~/.rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko>` 以任意语言启动，几种语言可以同时运行。如果 PATH 里有 `rex` 命令，还会同时安装三个命令面板动作（见下文「作为 Rex 动作使用」）。详细说明、Rex 更新后的重建方法以及手动用法见下文各节。
+
+<details>
+<summary>备选方式：从 git clone 安装</summary>
 
 ```sh
 git clone https://github.com/elonnzhang/rex-i18n.git ~/rex-i18n && ~/rex-i18n/install.sh --launch
 ```
 
-这条命令会构建包含全部四种语言（简体中文、繁体中文、日语、韩语）的 `~/Applications/Rex-i18n.app`，并以简体中文启动一个副本实例。请保留 `~/rex-i18n` 目录：安装的 Rex 动作会引用其中的脚本。
-
-换一种启动语言，或者只构建不启动：
-
-```sh
-~/rex-i18n/install.sh --lang ja --launch   # 以日语启动
-~/rex-i18n/install.sh                      # 只构建，不启动
-~/rex-i18n/install.sh --uninstall          # 删除副本和 Rex 动作（不影响正式版）
-```
-
-安装完成后，随时可以用 `~/rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko>` 以任意语言启动，几种语言可以同时运行。如果 PATH 里有 `rex` 命令，还会同时安装三个命令面板动作（见下文「作为 Rex 动作使用」）。详细说明、Rex 更新后的重建方法以及手动用法见下文各节。
+</details>
 
 ## 当前适配版本
 
@@ -77,8 +86,8 @@ locales/
   ja.lproj/  ko.lproj/    日语、韩语
 bin/localize.sh           构建副本：复制 → 注入全部语言 → 改 Info.plist → 重签 → 可选启动
 bin/launch.sh             以指定语言启动已构建的副本（不重新构建，可多语言同时运行）；--quit 退出全部实例，--list 列出语言
-bin/install-rex-actions.sh  把 plugin-rex-i18n/init.lua 安装到 Rex 配置（~/.config/rex/init.lua），注册命令面板动作和快捷键
-plugin-rex-i18n/init.lua              Rex 集成：3 个 Rex 动作（启动 / 重建 / 退出多语言副本）
+bin/install-rex-actions.sh  把插件装到 ~/.config/rex/plugins/rex-i18n.lua，并在 ~/.config/rex/init.lua 里加载它：命令面板动作和快捷键
+plugin-rex-i18n/rex-i18n.lua          Rex 集成插件：3 个 Rex 动作（启动 / 重建 / 退出多语言副本）
 tools/find-untranslated.py      找出某语言还没翻译的界面文字（维护用）
 tools/zh-hant-from-zh-hans.py   从 zh-Hans 生成 zh-Hant
 AGENTS.md                 给 agent 的仓库规则
@@ -106,7 +115,7 @@ AGENTS.md                 给 agent 的仓库规则
 ./install.sh --uninstall          # 退出并删除副本、移除 Rex 动作（不影响正式版）
 ```
 
-`install.sh` 依次做：预检（macOS、Rex 版本与 `REX-VERSION` 比对）→ 构建 `~/Applications/Rex-i18n.app` → 安装 Rex 动作到 `~/.config/rex/init.lua`（找不到 `rex` 命令时自动跳过）→ 打印使用说明。只想重建副本时用下面的 `bin/localize.sh`。
+`install.sh` 依次做：预检（macOS、Rex 版本与 `REX-VERSION` 比对）→ 构建 `~/Applications/Rex-i18n.app` → 把 Rex 插件装到 `~/.config/rex/plugins/rex-i18n.lua` 并在 `~/.config/rex/init.lua` 里加载它（找不到 `rex` 命令时自动跳过）→ 打印使用说明。只想重建副本时用下面的 `bin/localize.sh`。
 
 ## 使用
 
@@ -130,12 +139,12 @@ bin/launch.sh --lang zh-Hans --restart
 
 启动后菜单栏显示 **Rex zh-CN / Rex zh-TW / Rex ja / Rex ko**，和正式版同时运行、互不干扰。退出某个实例：在它里面按 ⌘Q。删除副本：把 `~/Applications/Rex-i18n.app` 拖到废纸篓。
 
-## 作为 Rex 动作使用（命令面板 / 快捷键）
+## 作为 Rex Action 使用（命令面板 / 快捷键）
 
-Rex 没有"App 插件"接口——它的扩展机制是 `init.lua` 里的 Lua 动作和快捷键、`rex do` 脚本，以及 `rex.ui.pick` 这类命令面板提示，这些都运行在服务端，碰不到 App 包里的 `Localizable.strings`。所以**翻译本身不能做成 Rex 插件**，但可以把使用流程做成 Rex 动作：
+Rex 没有"App 插件"接口——它的扩展机制是从 `init.lua`（以及它加载的文件，比如 `~/.config/rex/plugins` 里的插件）加载的 Lua 动作和快捷键、`rex do` 脚本，以及 `rex.ui.pick` 这类命令面板提示，这些都运行在服务端，碰不到 App 包里的 `Localizable.strings`。所以**翻译本身不能做成 Rex 插件**，但可以把使用流程做成 Rex 动作：
 
 ```sh
-bin/install-rex-actions.sh   # 安装到 ~/.config/rex/init.lua，并执行 rex config reload
+bin/install-rex-actions.sh   # 写入 ~/.config/rex/plugins/rex-i18n.lua，在 init.lua 里加载它，并执行 rex config reload
 ```
 
 安装后命令面板（⇧⌘P）里多出三个动作（脚本和动作标题只用英文）：
@@ -148,7 +157,7 @@ bin/install-rex-actions.sh   # 安装到 ~/.config/rex/init.lua，并执行 rex 
 
 语言列表来自副本里的 `InfoPlist.strings`（通过 `launch.sh --list`），所以新增语言后不需要改 Lua。动作也接受 `lang` 参数以便脚本调用：`rex do rex_i18n_launch lang=ja`。
 
-安装脚本是幂等的：多次运行只会替换 `init.lua` 里标记为 `rex-i18n` 的区块；如果 `init.lua` 里还有你自己的配置，会原样保留。要改快捷键，改 `plugin-rex-i18n/init.lua` 末尾的 `rex.bind` 两行后重新安装。
+安装脚本是幂等的：把渲染好的插件复制到 `~/.config/rex/plugins/rex-i18n.lua`，在 `init.lua` 里只保留一个标记为 `rex-i18n` 的小区块（一行 `dofile`）；如果 `init.lua` 里还有你自己的配置，会原样保留。Rex 不会自动扫描 plugins 目录，所以需要这一行来加载。要改快捷键，改 `plugin-rex-i18n/rex-i18n.lua` 末尾的 `rex.bind` 两行后重新安装。`plugin-rex-i18n/rex-i18n.lua` 是模板，`@REPO@` 占位符在安装时填成仓库的实际路径。
 
 ## 新增一种语言
 

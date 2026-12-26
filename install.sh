@@ -7,10 +7,37 @@
 #   ./install.sh --no-actions      Build the copy only, skip the Rex actions
 #   ./install.sh --uninstall       Quit and delete the copy and remove the Rex actions (official app untouched)
 #
+#   curl -fsSL https://raw.githubusercontent.com/elonnzhang/rex-i18n/main/install.sh | bash -s -- --launch
+#   (online install: downloads the repository into ~/.rex-i18n, then runs this script from there)
+#
 # Never touches /Applications/Rex.app, the system language, or the official app's configuration.
 set -euo pipefail
 
-REPO="$(cd "$(dirname "$0")" && pwd)"
+# Online install via "curl ... | bash": there is no repository on disk ($0 is just "bash").
+# Download the repository tarball from GitHub into $REX_I18N_DIR (default ~/.rex-i18n) and re-run
+# install.sh from there, so the Rex actions point at a stable directory.
+SELF="${BASH_SOURCE[0]:-}"
+SELF_DIR=""
+if [ -n "$SELF" ] && [ -f "$SELF" ]; then SELF_DIR="$(cd "$(dirname "$SELF")" && pwd)"; fi
+if [ -z "$SELF_DIR" ] || [ ! -f "$SELF_DIR/bin/localize.sh" ]; then
+  REX_I18N_DIR="${REX_I18N_DIR:-$HOME/.rex-i18n}"
+  REX_I18N_REPO_URL="${REX_I18N_REPO_URL:-https://github.com/elonnzhang/rex-i18n}"
+  echo "==> Downloading rex-i18n into $REX_I18N_DIR"
+  command -v curl >/dev/null 2>&1 || { echo "curl is required" >&2; exit 1; }
+  command -v tar >/dev/null 2>&1 || { echo "tar is required" >&2; exit 1; }
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  curl -fsSL "$REX_I18N_REPO_URL/archive/refs/heads/main.tar.gz" | tar -xz -C "$TMP_DIR"
+  [ -d "$TMP_DIR/rex-i18n-main" ] || { echo "Unexpected archive layout from $REX_I18N_REPO_URL" >&2; exit 1; }
+  rm -rf "$REX_I18N_DIR"
+  mkdir -p "$(dirname "$REX_I18N_DIR")"
+  mv "$TMP_DIR/rex-i18n-main" "$REX_I18N_DIR"
+  rm -rf "$TMP_DIR"
+  trap - EXIT
+  exec "$REX_I18N_DIR/install.sh" "$@"
+fi
+
+REPO="$SELF_DIR"
 SOURCE="/Applications/Rex.app"
 DEST="$HOME/Applications/Rex-i18n.app"
 LANG_ID="zh-Hans"
@@ -19,7 +46,7 @@ DO_ACTIONS=1
 DO_UNINSTALL=0
 
 usage() {
-  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -46,7 +73,7 @@ if [ "$DO_UNINSTALL" -eq 1 ]; then
     step "Removing Rex actions"
     "$REPO/bin/install-rex-actions.sh" --remove
   else
-    echo "The rex command was not found; remove the block marked rex-i18n from ~/.config/rex/init.lua manually"
+    echo "The rex command was not found; remove ~/.config/rex/plugins/rex-i18n.lua and the block marked rex-i18n in ~/.config/rex/init.lua manually"
   fi
   printf '\nDone. The official Rex app is untouched.\n'
   exit 0
@@ -72,7 +99,7 @@ step "Building the copy"
 
 # ---------- Rex actions ----------
 if [ "$DO_ACTIONS" -eq 1 ]; then
-  step "Installing Rex actions into ~/.config/rex/init.lua"
+  step "Installing Rex plugin into ~/.config/rex/plugins/rex-i18n.lua (loaded from ~/.config/rex/init.lua)"
   "$REPO/bin/install-rex-actions.sh"
 fi
 
