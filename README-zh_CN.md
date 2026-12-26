@@ -33,6 +33,25 @@ git clone https://github.com/elonnzhang/rex-i18n.git ~/rex-i18n && ~/rex-i18n/in
 
 </details>
 
+## 界面截图
+
+简体中文和韩语的设置窗口：
+
+<table>
+<tr>
+<td><img src="imgs/settings.png" width="480" alt="简体中文设置窗口"></td>
+<td><img src="imgs/settings-ko.png" width="480" alt="韩语设置窗口"></td>
+</tr>
+<tr>
+<td align="center">简体中文</td>
+<td align="center">韩语</td>
+</tr>
+</table>
+
+命令面板里的 Rex 动作：
+
+<img src="imgs/rex-plugin.png" width="480" alt="命令面板里的 Rex i18n 动作">
+
 ## 当前适配版本
 
 | | |
@@ -90,6 +109,7 @@ bin/install-rex-actions.sh  把插件装到 ~/.config/rex/plugins/rex-i18n.lua�
 plugin-rex-i18n/rex-i18n.lua          Rex 集成插件：3 个 Rex 动作（启动 / 重建 / 退出多语言副本）
 tools/find-untranslated.py      找出某语言还没翻译的界面文字（维护用）
 tools/zh-hant-from-zh-hans.py   从 zh-Hans 生成 zh-Hant
+imgs/                     文档中使用的截图
 AGENTS.md                 给 agent 的仓库规则
 ```
 

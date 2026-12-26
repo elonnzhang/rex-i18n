@@ -33,6 +33,25 @@ git clone https://github.com/elonnzhang/rex-i18n.git ~/rex-i18n && ~/rex-i18n/in
 
 </details>
 
+## Screenshots
+
+Settings window in Simplified Chinese and Korean:
+
+<table>
+<tr>
+<td><img src="imgs/settings.png" width="480" alt="Rex settings in Simplified Chinese"></td>
+<td><img src="imgs/settings-ko.png" width="480" alt="Rex settings in Korean"></td>
+</tr>
+<tr>
+<td align="center">Simplified Chinese</td>
+<td align="center">Korean</td>
+</tr>
+</table>
+
+The Rex actions in the command palette:
+
+<img src="imgs/rex-plugin.png" width="480" alt="Rex i18n actions in the command palette">
+
 ## Currently adapted version
 
 | | |
@@ -90,6 +109,7 @@ bin/install-rex-actions.sh  Install the plugin into ~/.config/rex/plugins/rex-i1
 plugin-rex-i18n/rex-i18n.lua  Rex integration plugin: 3 Rex actions (launch / rebuild / quit the multilingual copy)
 tools/find-untranslated.py      Find UI strings not yet translated for a language (maintenance)
 tools/zh-hant-from-zh-hans.py   Generate zh-Hant from zh-Hans
+imgs/                     Screenshots used in the READMEs
 AGENTS.md                 Rules for coding agents working in this repo (in Chinese)
 ```
 
