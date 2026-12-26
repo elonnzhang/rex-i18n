@@ -1,0 +1,89 @@
+#!/bin/bash
+# 用本仓库的翻译资源构建一个简体中文版 Rex 副本。
+#
+#   复制原始 Rex.app  →  注入 zh-Hans.lproj  →  修改 Info.plist
+#   →  ad-hoc 重签（保留 entitlements 和 hardened runtime 标志）  →  可选：启动
+#
+# 不会改动原始 App，也不会改动系统或正式版的语言设置：副本只在自己的进程里
+# 通过启动参数 -AppleLanguages 使用简体中文。
+set -euo pipefail
+
+SOURCE="/Applications/Rex.app"
+DEST="$HOME/Applications/Rex-zh.app"
+LANG_ID="zh-Hans"
+DO_LAUNCH=0
+
+usage() {
+  cat <<EOF
+用法: $0 [--source Rex.app] [--dest 输出路径.app] [--launch]
+  --source   要复制的原始 Rex（默认 /Applications/Rex.app）
+  --dest     副本输出路径（默认 ~/Applications/Rex-zh.app）
+  --launch   构建完成后启动副本（仅该进程使用简体中文）
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --source) SOURCE="$2"; shift 2 ;;
+    --dest)   DEST="$2"; shift 2 ;;
+    --launch) DO_LAUNCH=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "未知参数: $1" >&2; usage; exit 2 ;;
+  esac
+done
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+LPROJ="$REPO/$LANG_ID.lproj"
+PB=/usr/libexec/PlistBuddy
+
+[ -d "$SOURCE/Contents/MacOS" ] || { echo "找不到 Rex: $SOURCE" >&2; exit 1; }
+[ -f "$LPROJ/Localizable.strings" ] || { echo "缺少 $LPROJ/Localizable.strings" >&2; exit 1; }
+[ "$SOURCE" != "$DEST" ] || { echo "输出路径不能和原始 App 相同" >&2; exit 1; }
+
+echo "==> 校验翻译文件"
+plutil -lint "$LPROJ/Localizable.strings" "$LPROJ/InfoPlist.strings"
+# 用 Python 做精确的重复 key 检查（macOS 的 sort/uniq 会忽略标点，会把 "Settings" 和 "Settings…" 当成重复）
+python3 - "$LPROJ/Localizable.strings" <<'EOF'
+import re, sys, collections
+keys = [m.group(1) for line in open(sys.argv[1], encoding="utf-8")
+        for m in [re.match(r'^"((?:[^"\\]|\\.)*)" = ', line)] if m]
+dup = [k for k, v in collections.Counter(keys).items() if v > 1]
+print(f"    {len(keys)} 条翻译，重复 key: {dup if dup else '无'}")
+sys.exit(1 if dup else 0)
+EOF
+
+echo "==> 复制 $SOURCE -> $DEST"
+rm -rf "$DEST"
+mkdir -p "$(dirname "$DEST")"
+ditto "$SOURCE" "$DEST"
+
+echo "==> 注入 $LANG_ID.lproj"
+ditto "$LPROJ" "$DEST/Contents/Resources/$LANG_ID.lproj"
+
+PLIST="$DEST/Contents/Info.plist"
+echo "==> 修改 Info.plist（CFBundleLocalizations / CFBundleAllowMixedLocalizations）"
+"$PB" -c 'Delete :CFBundleAllowMixedLocalizations' "$PLIST" 2>/dev/null || true
+"$PB" -c 'Delete :CFBundleLocalizations' "$PLIST" 2>/dev/null || true
+"$PB" -c 'Add :CFBundleLocalizations array' \
+      -c 'Add :CFBundleLocalizations:0 string en' \
+      -c "Add :CFBundleLocalizations:1 string $LANG_ID" \
+      -c 'Add :CFBundleAllowMixedLocalizations bool true' "$PLIST"
+
+echo "==> ad-hoc 重签"
+codesign --force --deep --sign - --preserve-metadata=entitlements,flags "$DEST" 2>&1 | tail -1
+codesign --verify --deep --strict "$DEST" && echo "    签名验证通过"
+
+if [ "$DO_LAUNCH" -eq 1 ]; then
+  echo "==> 启动副本（仅此进程使用 $LANG_ID，并关闭该进程的 Sparkle 自动检查）"
+  OLD="$(pgrep -f "$DEST/Contents/MacOS/Rex" || true)"
+  if [ -n "$OLD" ]; then
+    echo "    先结束旧实例: $OLD"
+    kill -TERM $OLD
+    sleep 2
+  fi
+  open -n -a "$DEST" --args -AppleLanguages "($LANG_ID)" -SUEnableAutomaticChecks NO
+  sleep 3
+  echo "    副本 PID: $(pgrep -f "$DEST/Contents/MacOS/Rex" | tr '\n' ' ')"
+fi
+
+echo "完成: $DEST"
