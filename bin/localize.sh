@@ -77,7 +77,8 @@ done
 echo "==> Copying $SOURCE -> $DEST"
 rm -rf "$DEST"
 mkdir -p "$(dirname "$DEST")"
-ditto "$SOURCE" "$DEST"
+# --clone uses APFS clonefile so unchanged files share blocks with the source app (near-zero extra disk usage).
+ditto --clone "$SOURCE" "$DEST"
 
 echo "==> Injecting languages: $LANGS"
 for l in $LANGS; do

@@ -4,6 +4,26 @@
 
 Adds interface languages to [Rex](https://superlogical.com) for macOS. **No program code is modified**: localization resources are injected into a copy of the app bundle, which is then re-signed ad hoc and saved as a separate `Rex-i18n.app`. The original `/Applications/Rex.app` is untouched.
 
+## Quick start (one-step install)
+
+Requirements: macOS 15+, [Rex](https://superlogical.com) installed at `/Applications/Rex.app`, and `git`. The `rex` CLI is optional (needed only for the command-palette actions).
+
+```sh
+git clone https://github.com/elonnzhang/rex-i18n.git ~/rex-i18n && ~/rex-i18n/install.sh --launch
+```
+
+This builds `~/Applications/Rex-i18n.app` with all four languages (Simplified Chinese, Traditional Chinese, Japanese, Korean) and launches an instance in Simplified Chinese. Keep the `~/rex-i18n` directory: the Rex actions point to the scripts inside it.
+
+Choose another launch language or skip launching:
+
+```sh
+~/rex-i18n/install.sh --lang ja --launch   # launch in Japanese
+~/rex-i18n/install.sh                      # build only, do not launch
+~/rex-i18n/install.sh --uninstall          # remove the copy and the Rex actions (official app untouched)
+```
+
+After installing, launch any language at any time with `~/rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko>`; several languages can run side by side. If `rex` is on your PATH, three command-palette actions are also installed (see "Rex actions" below). For details, rebuilds after a Rex update, and manual usage, see the sections below.
+
 ## Currently adapted version
 
 | | |
@@ -69,7 +89,7 @@ What `bin/localize.sh` does:
 | Step | Command / change |
 |---|---|
 | Version check | Compare the source app's `CFBundleShortVersionString` with `REX-VERSION`, warn on mismatch |
-| Copy | `ditto /Applications/Rex.app ~/Applications/Rex-i18n.app` |
+| Copy | `ditto --clone /Applications/Rex.app ~/Applications/Rex-i18n.app` (APFS clone: unchanged files share blocks with the original, so the copy takes almost no extra disk space) |
 | Inject | `ditto locales/<lang>.lproj <copy>/Contents/Resources/<lang>.lproj` (all languages) |
 | Info.plist | `CFBundleLocalizations = [en, zh-Hans, zh-Hant, ja, ko]`, `CFBundleAllowMixedLocalizations = true` |
 | Re-sign | `codesign --force --deep --sign - --preserve-metadata=entitlements,flags <copy>` |

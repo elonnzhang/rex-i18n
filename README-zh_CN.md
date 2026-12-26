@@ -4,6 +4,26 @@
 
 给 [Rex](https://superlogical.com)（macOS 版）加上多种界面语言。**不修改 Rex 的程序代码**，只往 App 包里注入本地化资源，再用 ad-hoc 方式重新签名，做成一个独立的副本 `Rex-i18n.app`。原始的 `/Applications/Rex.app` 不受影响。
 
+## 快速开始（一键安装）
+
+前提：macOS 15 及以上、Rex 已安装在 `/Applications/Rex.app`，以及 `git`。`rex` 命令行是可选的（只影响命令面板动作的安装）。
+
+```sh
+git clone https://github.com/elonnzhang/rex-i18n.git ~/rex-i18n && ~/rex-i18n/install.sh --launch
+```
+
+这条命令会构建包含全部四种语言（简体中文、繁体中文、日语、韩语）的 `~/Applications/Rex-i18n.app`，并以简体中文启动一个副本实例。请保留 `~/rex-i18n` 目录：安装的 Rex 动作会引用其中的脚本。
+
+换一种启动语言，或者只构建不启动：
+
+```sh
+~/rex-i18n/install.sh --lang ja --launch   # 以日语启动
+~/rex-i18n/install.sh                      # 只构建，不启动
+~/rex-i18n/install.sh --uninstall          # 删除副本和 Rex 动作（不影响正式版）
+```
+
+安装完成后，随时可以用 `~/rex-i18n/bin/launch.sh --lang <zh-Hans|zh-Hant|ja|ko>` 以任意语言启动，几种语言可以同时运行。如果 PATH 里有 `rex` 命令，还会同时安装三个命令面板动作（见下文「作为 Rex 动作使用」）。详细说明、Rex 更新后的重建方法以及手动用法见下文各节。
+
 ## 当前适配版本
 
 | | |
@@ -69,7 +89,7 @@ AGENTS.md                 给 agent 的仓库规则
 | 步骤 | 命令 / 改动 |
 |---|---|
 | 版本检查 | 比对源 App 的 `CFBundleShortVersionString` 与 `REX-VERSION`，不一致时提示 |
-| 复制 | `ditto /Applications/Rex.app ~/Applications/Rex-i18n.app` |
+| 复制 | `ditto --clone /Applications/Rex.app ~/Applications/Rex-i18n.app`（APFS clone，未改动的文件与原包共享数据块，副本几乎不占额外空间） |
 | 注入 | `ditto locales/<lang>.lproj <副本>/Contents/Resources/<lang>.lproj`（所有语言） |
 | Info.plist | `CFBundleLocalizations = [en, zh-Hans, zh-Hant, ja, ko]`、`CFBundleAllowMixedLocalizations = true` |
 | 重签 | `codesign --force --deep --sign - --preserve-metadata=entitlements,flags <副本>` |
